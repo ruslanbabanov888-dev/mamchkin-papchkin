@@ -664,11 +664,11 @@ function reloadSavedState(){
   try{Object.assign(AU,JSON.parse(localStorage.getItem('mp2snd')||'{}'))}catch(e){}
 }
 addEventListener('pagehide',()=>{mstop();if(!window.__MP_RESETTING)save()});document.addEventListener('visibilitychange',()=>{if(document.hidden){mstop();if(AU.ctx){try{AU.ctx.suspend()}catch(e){}}return}if(AU.ctx){try{AU.ctx.resume()}catch(e){}}tick()});document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('button'))sfx('click')});
-MP_VK.boot().finally(()=>{
-  reloadSavedState();
-  go();
-  if(!S.ob)M(`<h2>Добро пожаловать</h2><p>Успех приносит очко и награду, неудача — карту заботы. Билеты хранят награды и задания, откуп и способности помогают договориться. Комфорт малыша всегда важнее игры.</p><button class="b" onclick="S.ob=1;save();M()">Начать</button><button class="b s" onclick="S.ob=1;save();M()">Пропустить</button>`);
-  else if(S.g?.on&&S.g.c)M(`<h2>🦁 Босс вернулся!</h2><p>Мы сохранили твою игру. Продолжаем с того места, где остановились?</p><button class="b" onclick="AU.go=1;M();tab='game';go()">Продолжить игру</button><button class="b s" onclick="M()">На главную</button>`);
-});
+// Инициализацию VK запускаем сразу, но не блокируем отрисовку игры ожиданием ответа Bridge.
+MP_VK.boot();
+reloadSavedState();
+go();
+if(!S.ob)M(`<h2>Добро пожаловать</h2><p>Успех приносит очко и награду, неудача — карту заботы. Билеты хранят награды и задания, откуп и способности помогают договориться. Комфорт малыша всегда важнее игры.</p><button class="b" onclick="S.ob=1;save();M()">Начать</button><button class="b s" onclick="S.ob=1;save();M()">Пропустить</button>`);
+else if(S.g?.on&&S.g.c)M(`<h2>🦁 Босс вернулся!</h2><p>Мы сохранили твою игру. Продолжаем с того места, где остановились?</p><button class="b" onclick="AU.go=1;M();tab='game';go()">Продолжить игру</button><button class="b s" onclick="M()">На главную</button>`);
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script></body></html>
