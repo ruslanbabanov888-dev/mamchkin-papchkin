@@ -156,7 +156,19 @@ nav .on{color:#79551f;font-weight:800}
 (function(){
   const bridge = window.vkBridge;
   const state = {
-    available: (() => { try { return !!(bridge && typeof bridge.send === 'function' && typeof bridge.isWebView === 'function' && bridge.isWebView()); } catch (error) { return false; } })(),
+    available: (() => {
+      try {
+        if (!bridge || typeof bridge.send !== 'function') return false;
+        // VK запускает Mini Apps как WebView (iOS/Android), так и iframe (Web).
+        if (typeof bridge.isEmbedded === 'function') return !!bridge.isEmbedded();
+        return !!(
+          (typeof bridge.isWebView === 'function' && bridge.isWebView()) ||
+          (typeof bridge.isIframe === 'function' && bridge.isIframe())
+        );
+      } catch (error) {
+        return false;
+      }
+    })(),
     initialized: false,
     error: null
   };
