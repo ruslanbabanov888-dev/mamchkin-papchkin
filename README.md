@@ -25,7 +25,7 @@
 ### Настройка платежей
 1. В настройках VK Mini App откройте раздел платежей и настройте обработку товаров через callback `get_item`.
 2. Укажите callback URL: `https://hfjfjmkvqdqmdkcdeoxj.supabase.co/functions/v1/vk-payments`.
-3. Добавьте в Supabase Edge Function Secrets значения `VK_APP_ID` и `VK_APP_SECRET` (защищённый ключ VK-приложения). Не помещайте секрет в GitHub или клиентский код.
+3. Добавьте в Supabase Edge Function Secrets значения `VK_APP_ID`, `VK_LAUNCH_SECRET` (защищённый ключ для проверки параметров запуска) и `VK_PAYMENTS_SECRET` (секрет для подписи платёжных callback). Не помещайте ключи в GitHub или клиентский код.
 4. Убедитесь, что `SUPABASE_SERVICE_ROLE_KEY` доступен Edge Function (это серверный секрет; не публикуйте его).
 5. Добавьте себя в список Payments testers в настройках VK и проведите тестовую покупку до включения реальных платежей.
 
