@@ -57,7 +57,7 @@ function verifyCallbackSignature(p:URLSearchParams):boolean{
   const supplied=p.get("sig")??"";
   if(!supplied)return false;
   const entries=Array.from(p.entries()).filter(([k])=>k!=="sig").sort(([a],[b])=>a.localeCompare(b));
-  const canonical=entries.map(([k,v])=>k+"="+v).join("&")+VK_APP_SECRET;
+  const canonical=entries.map(([k,v])=>k+"="+encodeQueryValue(v)).join("&")+VK_APP_SECRET;
   const expected=CryptoJS.MD5(canonical).toString();
   return safeEqual(expected.toLowerCase(),supplied.toLowerCase());
 }
