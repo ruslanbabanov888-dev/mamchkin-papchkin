@@ -4,7 +4,8 @@ import CryptoJS from "npm:crypto-js@4.2.0";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "https://hfjfjmkvqdqmdkcdeoxj.supabase.co";
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const VK_APP_ID = Deno.env.get("VK_APP_ID") ?? "";
-const VK_APP_SECRET = Deno.env.get("VK_APP_SECRET") ?? "";
+const VK_LAUNCH_SECRET = Deno.env.get("VK_LAUNCH_SECRET") ?? "";
+const VK_PAYMENTS_SECRET = Deno.env.get("VK_PAYMENTS_SECRET") ?? "";
 const PAGE_ORIGIN = "https://ruslanbabanov888-dev.github.io";
 const ALLOWED_ORIGINS = new Set([PAGE_ORIGIN, "https://vk.com", "https://m.vk.com", "https://vk.ru", "https://m.vk.ru"]);
 const PRODUCTS: Record<string,{title:string;price:number}> = {
@@ -27,13 +28,13 @@ function encodeQueryValue(value:string):string{
   return encodeURIComponent(value).replace(/[!'()*]/g,c=>"%"+c.charCodeAt(0).toString(16).toUpperCase()).replace(/%20/g,"+");
 }
 async function verifyLaunchParams(raw:string):Promise<number|null>{
-  if(!VK_APP_ID||!VK_APP_SECRET||!raw||raw.length>8192)return null;
+  if(!VK_APP_ID||!VK_LAUNCH_SECRET||!raw||raw.length>8192)return null;
   const p=new URLSearchParams(raw),signature=p.get("sign")??"",appId=p.get("vk_app_id")??"",userId=Number(p.get("vk_user_id")??0),ts=Number(p.get("vk_ts")??0),now=Math.floor(Date.now()/1000);
   if(!signature||appId!==VK_APP_ID||!Number.isSafeInteger(userId)||userId<=0||!Number.isInteger(ts)||ts<=0||ts>now+60||now-ts>3600)return null;
   const entries=Array.from(p.entries()).filter(([k])=>k.startsWith("vk_")).sort(([a],[b])=>a.localeCompare(b));
   if(!entries.length)return null;
   const canonical=entries.map(([k,v])=>k+"="+encodeQueryValue(v)).join("&");
-  const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(VK_APP_SECRET),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(VK_LAUNCH_SECRET),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
   const digest=new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(canonical)));
   let binary="";for(const b of digest)binary+=String.fromCharCode(b);
   const expected=btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");
@@ -53,17 +54,17 @@ async function getEntitlements(userId:number):Promise<string[]>{
   const rows=await r.json();return Array.isArray(rows)?rows.map((x:any)=>String(x.product_id)): [];
 }
 function verifyCallbackSignature(p:URLSearchParams):boolean{
-  if(!VK_APP_SECRET)return false;
+  if(!VK_PAYMENTS_SECRET)return false;
   const supplied=p.get("sig")??"";
   if(!supplied)return false;
   const entries=Array.from(p.entries()).filter(([k])=>k!=="sig").sort(([a],[b])=>a.localeCompare(b));
-  const canonical=entries.map(([k,v])=>k+"="+encodeQueryValue(v)).join("&")+VK_APP_SECRET;
+  const canonical=entries.map(([k,v])=>k+"="+encodeQueryValue(v)).join("&")+VK_PAYMENTS_SECRET;
   const expected=CryptoJS.MD5(canonical).toString();
   return safeEqual(expected.toLowerCase(),supplied.toLowerCase());
 }
 function callbackError(code:number,msg:string,critical:boolean){return json({error_code:code,error_msg:msg,critical});}
 async function handleVkCallback(p:URLSearchParams):Promise<Response>{
-  if(!VK_APP_ID||!VK_APP_SECRET||!SERVICE_ROLE_KEY)return callbackError(2,"VK payment callback is not configured",false);
+  if(!VK_APP_ID||!VK_PAYMENTS_SECRET||!SERVICE_ROLE_KEY)return callbackError(2,"VK payment callback is not configured",false);
   if(!verifyCallbackSignature(p))return callbackError(10,"Invalid signature",true);
   if(p.get("app_id")!==VK_APP_ID)return callbackError(11,"Invalid application ID",true);
   const type=p.get("notification_type")??"",test=type.endsWith("_test"),baseType=test?type.slice(0,-5):type;
