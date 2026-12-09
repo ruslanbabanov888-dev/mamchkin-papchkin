@@ -308,15 +308,88 @@ nav .on{color:#79551f;font-weight:800}
   #v .vip-pass-state{align-items:flex-start}
   #v .vip-pass-actions .b{flex-basis:100%!important}
 }
-</style><script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
+</style>
+<style>
+html.vk-bridge-pending body{visibility:hidden}
+#vk-bridge-status{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;background:#0f1730;color:#f4e4bf;font:16px/1.5 system-ui,sans-serif;text-align:center}
+#vk-bridge-status[hidden]{display:none}
+#vk-bridge-status .panel{max-width:420px;padding:26px;border:1px solid #c99a55;border-radius:16px;background:#172440;box-shadow:0 12px 40px #0008}
+#vk-bridge-status button{margin-top:18px;padding:11px 20px;border:0;border-radius:22px;background:#d6b477;color:#172039;font-weight:700}
+</style>
 <script>
 (function () {
-  try {
-    if (window.vkBridge && typeof window.vkBridge.send === 'function') {
-      window.vkBridge.send('VKWebAppInit').catch(function (error) { console.warn('VK Bridge initialization failed', error); });
-      document.documentElement.classList.add('vk-mini-app');
+  var params = new URLSearchParams(window.location.search);
+  var isVkLaunch = params.has('vk_platform') || params.has('vk_user_id') || params.has('vk_app_id');
+  if (!isVkLaunch) return;
+
+  var root = document.documentElement;
+  root.classList.add('vk-mini-app', 'vk-bridge-pending');
+
+  var status = document.createElement('div');
+  status.id = 'vk-bridge-status';
+  status.innerHTML = '<div class="panel"><div id="vk-bridge-status-text">Подключаем ВКонтакте…</div><button id="vk-bridge-retry" type="button" hidden>Повторить</button></div>';
+  root.appendChild(status);
+
+  function showError() {
+    document.getElementById('vk-bridge-status-text').textContent =
+      'Не удалось подключиться к VK Mini Apps. Проверьте соединение и попробуйте ещё раз.';
+    var retry = document.getElementById('vk-bridge-retry');
+    retry.hidden = false;
+    retry.onclick = initialize;
+  }
+
+  function loadBridge(url) {
+    return new Promise(function (resolve, reject) {
+      var script = document.createElement('script');
+      var settled = false;
+      var timeout = window.setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        script.remove();
+        reject(new Error('VK Bridge loading timed out'));
+      }, 10000);
+      script.src = url;
+      script.async = true;
+      script.onload = function () {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timeout);
+        if (window.vkBridge && typeof window.vkBridge.send === 'function') resolve();
+        else reject(new Error('VK Bridge global is unavailable'));
+      };
+      script.onerror = function () {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timeout);
+        script.remove();
+        reject(new Error('VK Bridge CDN failed'));
+      };
+      document.head.appendChild(script);
+    });
+  }
+
+  async function initialize() {
+    var retry = document.getElementById('vk-bridge-retry');
+    retry.hidden = true;
+    document.getElementById('vk-bridge-status-text').textContent = 'Подключаем ВКонтакте…';
+    try {
+      try {
+        await loadBridge('https://unpkg.com/@vkontakte/vk-bridge@2.15.12/dist/browser.min.js');
+      } catch (firstError) {
+        await loadBridge('https://cdn.jsdelivr.net/npm/@vkontakte/vk-bridge@2.15.12/dist/browser.min.js');
+      }
+      await window.vkBridge.send('VKWebAppInit');
+      status.remove();
+      root.classList.remove('vk-bridge-pending');
+      root.classList.add('vk-bridge-ready');
+      window.dispatchEvent(new CustomEvent('mp:vk-bridge-ready'));
+    } catch (error) {
+      console.error('VK Bridge initialization failed', error);
+      showError();
     }
-  } catch (error) { console.warn('VK Bridge is unavailable outside VK', error); }
+  }
+
+  initialize();
 })();
 </script>
 </head><body><svg width="0" height="0" style="position:absolute"><defs><pattern id="dm" width="26" height="44" patternUnits="userSpaceOnUse"><path d="M13 0L26 22 13 44 0 22ZM13 9L20 22 13 35 6 22Z" fill="none" stroke="#cf9a52" stroke-width=".6" opacity=".6"/></pattern><image id="emb" width="600" height="611" href="emblem.png"/><symbol id="lion" viewBox="0 0 300 336"><use href="#emb"/></symbol><symbol id="lioness" viewBox="300 0 300 336"><use href="#emb"/></symbol></defs></svg><div id="app"><header><svg class="em" viewBox="0 0 100 100"><use href="#lion"/></svg><h1>Мамчкин и Папчкин</h1><svg class="em" viewBox="0 0 100 100"><use href="#lioness"/></svg><button class="gear" id="sb" aria-label="Звук" onclick="A.mt()">🔊</button><button class="gear" style="margin-left:0" aria-label="Настройки" onclick="A.set()">⚙</button></header><div id="v"></div></div><nav id="nav"></nav><div id="m"></div>
