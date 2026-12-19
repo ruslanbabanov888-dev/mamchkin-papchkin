@@ -15,7 +15,7 @@
  }
  function view(){
   const v=read(),c=count(v),filter=v.filter||'all',open=Number(v.open)||0;
-  let out='<button class="b s sm" onclick="dm=null;go()">← На главную</button>'+head(v);
+  let out='<button class="b s sm" onclick="window.MPExitNewYear()">← Все колоды</button>'+head(v);
   if(open){
    const item=cards[open-1],st=Number(v.status?.[open])||0;
    out+='<article class="ny-open-card"><div class="ny-open-meta">КАРТОЧКА '+String(open).padStart(2,'0')+' / 27 · '+label(st).toUpperCase()+'</div><h2>'+esc(item[0])+'</h2><p>'+esc(item[1])+'</p><label class="ny-note-label" for="ny-note-'+open+'">Моя семейная запись</label><textarea id="ny-note-'+open+'" class="ny-note" placeholder="Добавьте воспоминание, ответ или историю…" onchange="MPNewYearNote('+open+',this.value)">'+esc(noteFor(v,open))+'</textarea>'+mpMediaHtml('newyear',open)+'<div class="ny-status-line">'+label(st)+'</div><div class="ny-open-actions">'+(st!==2?'<button onclick="MPNewYearSet('+open+',2)">✓ Сохранить в семейный альбом</button>':'<button onclick="MPNewYearSet('+open+',1)">Вернуть в отложенные</button>')+(st!==1?'<button class="ny-secondary" onclick="MPNewYearSet('+open+',1)">Отложить</button>':'')+(st!==3?'<button class="ny-secondary" onclick="MPNewYearSet('+open+',3)">Отменить карточку</button>':'<button class="ny-secondary" onclick="MPNewYearSet('+open+',0)">Вернуть в новые</button>')+'<button class="ny-secondary" onclick="MPNewYearClose()">← К списку карточек</button></div></article>';
@@ -31,12 +31,14 @@
  }
  window.MPNewYearView=view;
  window.MPNewYearOpen=()=>{
-  const v=read();v.open=0;v.filter='all';write(v);dm='newyear';tab='decks';go();
+  const v=read();v.open=0;v.filter='all';write(v);
+  if(typeof window.MPEnterNewYear==='function')window.MPEnterNewYear();
+  else if(typeof toast==='function')toast('Новогодний режим ещё загружается. Обновите страницу.');
  };
- window.MPNewYearCard=i=>{const v=read();if(i<1||i>27)return;v.open=i;write(v);go()};
- window.MPNewYearClose=()=>{const v=read();v.open=0;write(v);go()};
- window.MPNewYearFilter=k=>{const v=read();v.open=0;v.filter=k;write(v);go()};
- window.MPNewYearSet=(i,s)=>{if(i<1||i>27||![0,1,2,3].includes(s))return;const v=read();v.status=v.status||{};v.completedAt=v.completedAt||{};const previous=Number(v.status[i])||0;v.status[i]=s;if(s===2){if(previous!==2||!v.completedAt[i])v.completedAt[i]=new Date().toISOString()}else delete v.completedAt[i];v.open=0;v.filter='all';write(v);try{if(typeof MM==='object'&&MM){MM.ny=MM.ny||{};MM.ny[i]=s;localStorage.setItem('mp2_mem',JSON.stringify(MM))}}catch(e){console.warn('New Year archive sync skipped',e)}go()};
+ window.MPNewYearCard=i=>{const v=read();if(i<1||i>27)return;v.open=i;write(v);window.MPRefreshNewYear?.()};
+ window.MPNewYearClose=()=>{const v=read();v.open=0;write(v);window.MPRefreshNewYear?.()};
+ window.MPNewYearFilter=k=>{const v=read();v.open=0;v.filter=k;write(v);window.MPRefreshNewYear?.()};
+ window.MPNewYearSet=(i,s)=>{if(i<1||i>27||![0,1,2,3].includes(s))return;const v=read();v.status=v.status||{};v.completedAt=v.completedAt||{};const previous=Number(v.status[i])||0;v.status[i]=s;if(s===2){if(previous!==2||!v.completedAt[i])v.completedAt[i]=new Date().toISOString()}else delete v.completedAt[i];v.open=0;v.filter='all';write(v);try{if(typeof MM==='object'&&MM){MM.ny=MM.ny||{};MM.ny[i]=s;localStorage.setItem('mp2_mem',JSON.stringify(MM))}}catch(e){console.warn('New Year archive sync skipped',e)}window.MPRefreshNewYear?.()};
  window.MPNewYearNote=(i,value)=>{if(i<1||i>27)return;const v=read();v.notes=v.notes||{};v.notes[i]=String(value||'').slice(0,5000);write(v)};
  window.MPNewYearBookOpen=async()=>{
   const api=window.MPNewYearBookApi;if(!api?.show||!api?.mediaAll||!api?.mediaMarkup){if(typeof toast==='function')toast('Модуль новогодней книги ещё загружается. Обновите страницу.');return}
@@ -55,6 +57,5 @@
  // Add a direct entry point from the existing Family Archive to the seasonal album.
  if(typeof mv==='function'){const oldMv=mv;mv=function(){let html=oldMv();if(!memCard&&!memPile){const v=read(),n=count(v).done;html+='<section class="ny-archive-shortcut"><h3>Новогодние воспоминания</h3><p>'+n+' из 27 карточек сохранено в сезонный альбом.</p><button class="b s" onclick="MPNewYearOpenAlbum()">Открыть новогодний альбом</button></section>';}return html;};}
  window.MPNewYearOpenAlbum=()=>window.MPNewYearBookOpen();
- // Rerender after this script is loaded; the main page's initial render runs earlier.
- if(typeof go==='function')go();
+
 })();
