@@ -1,0 +1,98 @@
+
+.home-shell{border-bottom-color:#b9c5d5;background:radial-gradient(ellipse at 50% 0%,#263d58 0,#14253d 48%,#0b172a 100%)}
+.home-shell:before{opacity:.19;background-image:linear-gradient(135deg,transparent 48%,#dce7f540 49%,transparent 50%),linear-gradient(45deg,transparent 48%,#dce7f526 49%,transparent 50%)}
+.home-brand,.home-brand .brand-kicker,.home-brand .brand-rule{color:#dce6f2}
+.home-brand .brand-rule:before,.home-brand .brand-rule:after{background:linear-gradient(90deg,transparent,#c8d3e2)}
+.tabletop{border-color:#c8d3e2;box-shadow:0 12px 28px #050a14a8,inset 0 0 0 4px #fff7,inset 0 0 0 5px #aab8ca}
+.tabletop-head{color:#40536d}
+.tabletop-cover{border-color:#aab8ca}
+.tabletop-status{border-color:#9eafc5;color:#40536d}
+.tabletop-score b{color:#526b8b}
+.tabletop-continue{border-color:#e4edf8;background:linear-gradient(#e9f0f8,#9eafc5);color:#142238;box-shadow:0 3px 0 #667b98,inset 0 1px #fff}
+.tabletop-continue:active{box-shadow:0 1px 0 #667b98}
+.mode-heading{color:#e1eaf5}
+.mode-heading:before,.mode-heading:after{background:linear-gradient(90deg,transparent,#aebdd0)}
+.mode-card{border-color:#9eafc5;box-shadow:0 7px 17px #050a1499,inset 0 0 0 3px #dce7f520}
+.mode-card img{border-color:#aebdd0}
+.mode-card h3{color:#e0e9f4}
+.mode-card .mode-status{border-color:#9eafc5;color:#e0e9f4}
+.mode-card button{border-color:#dbe5f1;background:linear-gradient(#e6edf6,#9baec5);color:#142238}
+.home-note{border-color:#aebdd0}
+.home-extra .p{border-color:#aebdd0}
+.ny-home-launch{position:relative;display:block;width:min(100%,360px);margin:14px auto 0;padding:7px;border:1px solid #d5deea;border-radius:16px;background:linear-gradient(145deg,#dce5ef,#7487a2);box-shadow:0 0 0 3px #d9e3ef22,0 12px 28px #020916aa,0 0 22px #dce8f455;cursor:pointer;overflow:hidden}
+.ny-home-launch img{display:block;width:100%;height:auto;max-height:560px;object-fit:contain;border-radius:10px}
+.ny-home-cta{display:flex;align-items:center;justify-content:center;gap:8px;margin:7px 0 0;padding:12px 9px;border:1px solid #e8eef7;border-radius:999px;background:linear-gradient(#edf3fa,#9cacc1);color:#13223a;font-size:12px;font-weight:900;letter-spacing:.5px;box-shadow:0 3px 0 #60748f,inset 0 1px #fff}
+.ny-home-cta b{font-size:20px;line-height:12px}
+.ny-home-launch:active{transform:translateY(2px);box-shadow:0 0 0 3px #d9e3ef22,0 5px 15px #020916aa}
+.ny-home-caption{max-width:360px;margin:8px auto 14px;text-align:center;color:#d4dfed;font-size:12px;line-height:1.45}
+.ny-book-shortcut{display:grid;grid-template-columns:48px 1fr;grid-template-rows:auto auto;align-items:center;gap:2px 10px;width:min(100%,360px);margin:8px auto 18px;padding:12px 14px;border:1px solid #dce7f3;border-radius:16px;background:linear-gradient(145deg,#263d5a,#101c31);color:#eaf1fa;box-shadow:0 0 0 3px #dce7f31a,0 8px 20px #02091688;cursor:pointer;text-align:left}.ny-book-shortcut span{grid-row:1/3;display:grid;place-items:center;width:44px;height:44px;border:1px solid #dce7f3;border-radius:50%;background:radial-gradient(circle,#dce7f3 0%,#8298b4 65%,#263d5a 100%);color:#142238;font-size:29px;text-shadow:0 1px 2px #fff}.ny-book-shortcut b{font-size:11px;letter-spacing:.35px}.ny-book-shortcut small{color:#c6d4e5;font-size:11px}.ny-book-shortcut:active{transform:translateY(2px)}
+#app{padding-bottom:calc(132px + env(safe-area-inset-bottom,0px))!important}#nav{position:fixed!important;left:0!important;right:0!important;bottom:0!important;z-index:10000!important;display:flex!important;visibility:visible!important}
+.ny-edge-decor{position:absolute;z-index:0;top:125px;bottom:20px;left:2px;right:2px;display:flex;justify-content:space-between;pointer-events:none;opacity:.5;overflow:hidden}
+.ny-edge-decor span{display:flex;flex-direction:column;justify-content:space-around;font-size:15px;line-height:1;text-shadow:0 0 9px #b9d1e8}
+.home-brand,.tabletop,.notes-home-card,.mode-heading,.mode-grid,.home-note,.home-extra,.ny-home-launch,.ny-home-caption,.ny-book-shortcut{position:relative;z-index:1}
+.ny-deck-head{margin:12px 0;padding:17px 14px;border:1px solid #b9c8da;border-radius:15px;background:radial-gradient(ellipse at top,#2b4564,#101d32 75%);box-shadow:inset 0 0 0 3px #e1eaf51a,0 8px 22px #02091688;text-align:center;color:#e8eff8}
+.ny-deck-head .ny-kicker{font-size:10px;letter-spacing:3px;color:#c5d4e7}
+.ny-deck-head h2{margin:7px 0;color:#f1f5fb!important;font:700 28px/1.1 'Cormorant Garamond',Georgia,serif}
+.ny-deck-head p{margin:5px 0;color:#d0dceb;font-size:12px}
+.ny-deck-progress{height:7px;margin:12px 5px 7px;border:1px solid #91a5bf;border-radius:9px;background:#071223;overflow:hidden}
+.ny-deck-progress i{display:block;height:100%;background:linear-gradient(90deg,#6eaa79,#d6e5f4);box-shadow:0 0 10px #dceafa}
+.ny-deck-counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:12px 0}.ny-deck-counts small{font-size:9px}
+.ny-deck-counts button{padding:10px 5px;border:1px solid #9eafc5;border-radius:10px;background:linear-gradient(145deg,#1d304b,#101b2e);color:#e7eef8}
+.ny-deck-counts b{display:block;font:700 23px Georgia,serif;color:#f1f5fb}
+.ny-deck-counts small{font-size:10px}
+.ny-card-list{display:grid;gap:7px;margin:12px 0}
+.ny-card-row{display:flex;align-items:center;gap:10px;width:100%;padding:11px;border:1px solid #7f94b0;border-radius:10px;background:linear-gradient(145deg,#1a2c45,#101b2e);color:#eef4fb;text-align:left}
+.ny-card-no{display:grid;place-items:center;flex:0 0 38px;height:38px;border:1px solid #b9c8da;border-radius:8px;color:#e3edf8;font:13px Georgia,serif}
+.ny-card-copy{display:flex;flex:1;flex-direction:column;gap:3px;min-width:0}
+.ny-card-copy b{font-size:13px;line-height:1.25}
+.ny-card-copy small{font-size:10px;color:#bac9dc}
+.ny-card-state{font-size:17px;color:#dbe7f5}
+.ny-open-card{margin:14px 0;padding:19px 15px;border:1px solid #b9c8da;border-radius:12px;background:linear-gradient(145deg,#1c304a,#0e192c);box-shadow:inset 0 0 0 3px #dce7f51a,0 9px 22px #02091688;color:#edf3fa}
+.ny-open-card h2{margin:12px 0;color:#f2f6fb!important;text-align:center;font:700 27px/1.1 'Cormorant Garamond',Georgia,serif}
+.ny-open-card p{font-size:15px;line-height:1.6;color:#dce6f2}
+.ny-open-meta{text-align:center;color:#b9cbe0;font-size:10px;letter-spacing:2px}
+.ny-open-actions{display:grid;gap:8px;margin-top:16px}
+.ny-open-actions button{min-height:44px;border:1px solid #dce6f2;border-radius:999px;background:linear-gradient(#e6edf6,#9eafc5);color:#142238;font-weight:800}
+.ny-open-actions .ny-secondary{background:linear-gradient(145deg,#1b304a,#0d192b);color:#e4edf8;border-color:#8197b3}
+.ny-status-line{margin:10px 0;padding:9px;border:1px solid #7189a7;border-radius:8px;color:#dce6f2;text-align:center;font-size:12px}
+.ny-explainer{margin:12px 0;padding:12px;border:1px solid #7f94b0;border-radius:10px;color:#d4dfed;font-size:12px;line-height:1.5}
+@media(max-width:360px){.ny-home-launch{width:min(100%,320px)}.ny-deck-counts{gap:4px}.ny-card-row{padding:9px}.ny-card-copy b{font-size:12px}}
+
+
+/* Winter fairytale theme — MAX home screen */
+:root{--mp-winter-ice:#dce8f6;--mp-winter-silver:#b9c9dc;--mp-winter-blue:#10213a}
+header{border-bottom-color:#aebfd3!important;background:linear-gradient(180deg,#0c1930,#10213a)!important;box-shadow:0 6px 22px #02091655}
+header h1,.gear{color:#e0eaf6!important;text-shadow:0 0 12px #b8d0eb55}
+.home-shell{background:
+ radial-gradient(ellipse at 50% 0%,#304b6b 0,#1a304d 36%,#10213a 72%,#091629 100%)!important;
+ border-bottom:1px solid #b9c9dc!important;
+ box-shadow:inset 0 1px #fff3,inset 0 -18px 36px #02091655!important}
+.home-shell:before{opacity:.22!important;background-image:
+ linear-gradient(135deg,transparent 48%,#dce8f622 49%,transparent 50%),
+ linear-gradient(45deg,transparent 48%,#dce8f61a 49%,transparent 50%),
+ radial-gradient(circle at 50% 8%,#fff5 0 1px,transparent 2px)!important;background-size:42px 42px,42px 42px,110px 110px!important}
+.home-shell:after{content:"";position:absolute;inset:-40px 0 0;z-index:0;pointer-events:none;opacity:.38;
+ background-image:radial-gradient(2px 2px at 24px 36px,#fff 98%,transparent),radial-gradient(1.5px 1.5px at 112px 94px,#dcecff 98%,transparent),radial-gradient(2px 2px at 204px 158px,#fff 98%,transparent),radial-gradient(1.5px 1.5px at 288px 48px,#dcecff 98%,transparent),radial-gradient(1px 1px at 350px 124px,#fff 98%,transparent);
+ background-size:390px 230px;animation:mpWinterSnow 22s linear infinite}
+@keyframes mpWinterSnow{from{transform:translateY(-24px)}to{transform:translateY(230px)}}
+.home-brand,.home-brand .brand-kicker,.home-brand .brand-rule{color:#e4edf8!important}
+.home-brand .brand-kicker{opacity:.88}
+.home-brand .brand-rule:before,.home-brand .brand-rule:after{background:linear-gradient(90deg,transparent,#cbd9e9)!important}
+.ny-edge-decor{opacity:.46!important}
+.ny-edge-decor span{color:#dce8f6;text-shadow:0 0 8px #dce8f6aa!important;filter:grayscale(.45)}
+.ny-home-launch{border-color:#d6e2ef!important;box-shadow:0 0 0 3px #dce8f51c,0 12px 28px #02091699,0 0 18px #dce8f533!important}
+.ny-home-cta{border-color:#edf4fb!important;background:linear-gradient(180deg,#f1f5fa,#aabbd0)!important;color:#14243b!important;box-shadow:0 3px 0 #7389a5,inset 0 1px #fff!important}
+.ny-book-shortcut{border-color:#cbd9e9!important;background:linear-gradient(145deg,#2c4563,#101e34)!important;box-shadow:0 0 0 3px #dce8f514,0 8px 20px #02091688,0 0 14px #cbd9e91c!important}
+.ny-book-shortcut span{border-color:#e1eaf5!important;background:radial-gradient(circle,#f0f5fb 0%,#9fb2ca 65%,#263d5a 100%)!important;color:#15243a!important;text-shadow:0 1px 2px #fff!important}
+.ny-book-shortcut b{color:#edf4fb!important}
+.ny-book-shortcut small,.ny-home-caption{color:#d4e0ee!important}
+.tabletop,.notes-home-card,.mode-card,.home-note,.home-extra .p{border-color:#aebfd3!important}
+.tabletop{box-shadow:0 12px 28px #02091699,inset 0 0 0 4px #fff6,inset 0 0 0 5px #b9c9dc!important}
+.mode-heading{color:#e2ebf6!important}
+.mode-heading:before,.mode-heading:after{background:linear-gradient(90deg,transparent,#bdcde0)!important}
+.ny-deck-head,.ny-open-card{border-color:#b9c9dc!important;box-shadow:inset 0 0 0 3px #dce8f51a,0 8px 22px #02091688!important}
+.ny-card-row,.ny-deck-counts button{border-color:#91a7c2!important}
+#nav{border-top-color:#aebfd3!important;background:rgba(8,19,36,.97)!important;box-shadow:0 -8px 24px #02091688!important}
+#nav button{color:#b9c9dc!important}
+#nav button.on{color:#f1f6fc!important;text-shadow:0 0 10px #c7d9ed55}
+@media(prefers-reduced-motion:reduce){.home-shell:after{animation:none!important}}
