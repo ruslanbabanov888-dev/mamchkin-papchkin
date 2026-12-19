@@ -96,3 +96,22 @@ header h1,.gear{color:#e0eaf6!important;text-shadow:0 0 12px #b8d0eb55}
 #nav button{color:#b9c9dc!important}
 #nav button.on{color:#f1f6fc!important;text-shadow:0 0 10px #c7d9ed55}
 @media(prefers-reduced-motion:reduce){.home-shell:after{animation:none!important}}
+
+/* Seasonal visual correction: replace the old bronze panels with the same midnight-blue and silver winter finish. */
+.home-shell{background:radial-gradient(ellipse at 50% 0%,#263e5b 0%,#14253e 48%,#091629 100%)!important;border-bottom:1px solid #aebfd3!important}
+.tabletop{background:linear-gradient(145deg,#172b47 0%,#0b1930 100%)!important;border:1px solid #c4d2e2!important;color:#e3edf8!important;box-shadow:inset 0 0 0 3px #dce8f51b,0 12px 28px #02091699!important}
+.tabletop-head,.tabletop-foot,.tabletop-score small{color:#d2dfed!important}
+.tabletop-status{background:#152943!important;border-color:#aebfd3!important;color:#dce8f5!important}
+.tabletop-score>div{border-color:#9fb3ca!important}
+.tabletop-score>div>span,.tabletop-score b{color:#edf4fb!important}
+.tabletop-continue{border-color:#edf4fb!important;background:linear-gradient(#f0f5fa,#aabbd0)!important;color:#14243b!important;box-shadow:0 3px 0 #7389a5,inset 0 1px #fff!important}
+.notes-home-card{background:linear-gradient(145deg,#172b47 0%,#0a1830 100%)!important;border:1px solid #b9c9dc!important;box-shadow:inset 0 0 0 3px #dce8f51a,0 10px 26px #02091688!important}
+.notes-home-kicker,.notes-home-card p{color:#d8e4f1!important}
+.notes-home-title{color:#e8f0fa!important;text-shadow:0 0 12px #cbd9e944!important}
+.notes-home-cta{background:linear-gradient(#eaf1f8,#a8bad0)!important;color:#14243b!important;border:1px solid #e8f0fa!important;box-shadow:0 3px 0 #7086a1!important}
+.mode-card{background:linear-gradient(145deg,#172b47,#0b1930)!important;border-color:#aebfd3!important}
+.mode-card h3,.mode-card .mode-status{color:#e2ebf6!important}
+.mode-card button{border-color:#e6eef7!important;background:linear-gradient(#edf3fa,#aabbd0)!important;color:#14243b!important}
+#nav{background:#081528!important;border-top:1px solid #aebfd3!important}
+#nav button.on{color:#f0f5fb!important}
+@media(prefers-reduced-motion:reduce){.home-shell:after{animation:none!important}}
