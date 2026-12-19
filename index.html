@@ -1364,11 +1364,12 @@ mpMediaRefresh();
    if(bookKind==='newyear')return window.MPBookViewer?.decorate(out,{title:currentTitle,photo:coverData,bookId:storageKind})||out;
    return window.MPBookViewer?.decorate(out,{title:currentTitle,photo:coverData})||out;
   };
+  const winterBook=bookKind==='newyear';
   const overlay=document.createElement('div');overlay.id='mp-book-overlay';
-  overlay.style.cssText='position:fixed;inset:0;z-index:99999;background:#0b1426;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)';
-  const bar=document.createElement('div');bar.style.cssText='display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:10px;background:#101a32;border-bottom:1px solid #c49a5c';
-  const makeButton=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='border:1px solid #d6b77b;border-radius:22px;padding:10px 15px;background:#c49a5c;color:#101a32;font-weight:700';b.addEventListener('click',fn);return b};
-  const frame=document.createElement('iframe');frame.title=t('Предпросмотр семейной книги','Family book preview');frame.style.cssText='border:0;background:#f4f0e8;flex:1;width:100%;min-height:0';
+  overlay.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);'+(winterBook?'background:#f7fbff;':'background:#0b1426;');
+  const bar=document.createElement('div');bar.style.cssText='display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:10px;'+(winterBook?'background:#f7fbff;border-bottom:1px solid #c9d9e8;':'background:#101a32;border-bottom:1px solid #c49a5c;');
+  const makeButton=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='border-radius:22px;padding:10px 15px;font-weight:700;'+(winterBook?'border:1px solid #91abc5;background:linear-gradient(#fff,#e7f0f8);color:#173451;':'border:1px solid #d6b77b;background:#c49a5c;color:#101a32;');b.addEventListener('click',fn);return b};
+  const frame=document.createElement('iframe');frame.title=t('Предпросмотр семейной книги','Family book preview');frame.style.cssText='border:0;'+(winterBook?'background:#fff;':'background:#f4f0e8;')+'flex:1;width:100%;min-height:0';
   bar.append(makeButton(t('Закрыть книгу','Close book'),()=>overlay.remove()));
   bar.append(makeButton(t('Переименовать','Rename'),()=>{
    const next=prompt(t('Новое название книги','New book title'),currentTitle);
