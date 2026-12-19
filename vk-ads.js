@@ -3,7 +3,7 @@
 (function(){
  'use strict';
  const KEY='mp_vk_ads_v1',COOLDOWN=10*60*1000,EVERY=3;
- const state={ready:false,bannerAvailable:false,nativeAvailable:false,lastBannerTab:'',busy:false};
+ const state={ready:false,bannerAvailable:false,nativeAvailable:false,lastBannerTab:'',busy:false};let sessionInterstitials=0;
  const read=()=>{try{return Object.assign({rounds:0,lastInterstitial:0,sessionShown:0},JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return {rounds:0,lastInterstitial:0,sessionShown:0}}};
  const write=v=>{try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}};
  const bridge=()=>window.vkBridge&&typeof window.vkBridge.send==='function';
@@ -34,14 +34,14 @@
   const v=read();v.rounds=(v.rounds||0)+1;write(v);
   if(v.rounds%EVERY!==0)return;
   if(Date.now()-(v.lastInterstitial||0)<COOLDOWN)return;
-  if((v.sessionShown||0)>=2)return;
+  if(sessionInterstitials>=2)return;
   state.busy=true;
   try{
    const available=await send('VKWebAppCheckNativeAds',{ad_format:'interstitial'});
    if(!available?.result)return;
    await new Promise(resolve=>setTimeout(resolve,900));
    const shown=await send('VKWebAppShowNativeAds',{ad_format:'interstitial'});
-   if(shown?.result){v.lastInterstitial=Date.now();v.sessionShown=(v.sessionShown||0)+1;write(v);console.info('[MP VK Ads] interstitial shown after completed rounds:',mode)}
+   if(shown?.result){v.lastInterstitial=Date.now();sessionInterstitials++;write(v);console.info('[MP VK Ads] interstitial shown after completed rounds:',mode)}
   }catch(e){console.info('[MP VK Ads] interstitial not shown:',e?.message||e)}
   finally{state.busy=false}
  }
@@ -49,5 +49,6 @@
  window.MPVKAds={check,hideBanner,onRoundComplete,status:()=>({bridge:bridge(),...state,settings:read()})};
  window.addEventListener('mp:screen-change',onScreen);
  window.addEventListener('mp:vk-bridge-ready',async()=>{await check();const t=document.querySelector('#nav button.on');const tab=t?.getAttribute('onclick')?.match(/tab='([^']+)'/)?.[1]||'home';syncBanner(tab,false)});
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>check(),{once:true});else check();
+ async function startup(){await check();const active=document.querySelector('#nav button.on');const current=active?.getAttribute('onclick')?.match(/tab='([^']+)'/)?.[1]||'home';await syncBanner(current,false)}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startup,{once:true});else startup();
 })();
