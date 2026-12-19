@@ -28,7 +28,8 @@ const OPTIONAL_FILES = [
   'new-year-memories.js',
   'new-year-memories-theme.css',
   'vip-passes.js',
-  'time-capsule.js'
+  'time-capsule.js',
+  'winter-music.js'
 ];
 
 const STATIC_DESTINATIONS = new Set([
