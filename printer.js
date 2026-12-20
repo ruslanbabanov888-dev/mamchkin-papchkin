@@ -11,7 +11,7 @@
  }
  async function shareInVk(blob,name,type){
   const file=blob instanceof File?blob:new File([blob],String(name||'family-book.html'),{type:type||blob?.type||'application/octet-stream'});
-  if(!navigator.share||typeof navigator.canShare==='function'&&!navigator.canShare({files:[file]})){
+  if(!navigator.share||(typeof navigator.canShare==='function'&&!navigator.canShare({files:[file]}))){
    log('vk-share-unavailable','Web Share API does not support files');
    throw new Error('ВКонтакте не поддерживает прямое скачивание этого файла. Откройте игру во внешнем браузере и повторите попытку.');
   }
