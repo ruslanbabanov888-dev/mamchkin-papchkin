@@ -50,7 +50,7 @@ async function run(){
   try{
     if(!window.vkBridge||typeof window.vkBridge.send!=='function')throw new Error('VK Bridge не найден. Откройте страницу внутри приложения ВКонтакте.');
     var init=await window.vkBridge.send('VKWebAppInit');
-    var q=new URLSearchParams(location.search);appId=Number(q.get('vk_app_id'));
+    var q=new URLSearchParams(location.search);var launch=await window.vkBridge.send('VKWebAppGetLaunchParams').catch(function(){return {};});appId=Number((launch&&launch.vk_app_id)||q.get('vk_app_id'));
     if(!appId)throw new Error('В адресе нет vk_app_id. Откройте страницу из запущенного VK Mini App.');
     say('VK Bridge: инициализирован.');
     var auth=await window.vkBridge.send('VKWebAppGetAuthToken',{app_id:appId,scope:'photos'});
