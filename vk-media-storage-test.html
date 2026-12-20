@@ -58,7 +58,9 @@ async function run(){
     if(!appId){say('Получаю параметры запуска VK…');var launch=await withTimeout(window.vkBridge.send('VKWebAppGetLaunchParams'),'VKWebAppGetLaunchParams').catch(function(e){say('Не удалось получить параметры запуска: '+e.message);return {};});appId=Number(launch&&launch.vk_app_id);}
     if(!appId)throw new Error('В адресе нет vk_app_id. Откройте страницу из запущенного VK Mini App.');
     say('VK Bridge: инициализирован.');
-    var auth=await window.vkBridge.send('VKWebAppGetAuthToken',{app_id:appId,scope:'photos'});
+    say('Используется ID приложения: '+appId+'.');
+    say('Запрашиваю разрешение VK на доступ к фотографиям…');
+    var auth=await withTimeout(window.vkBridge.send('VKWebAppGetAuthToken',{app_id:appId,scope:'photos'}),'VKWebAppGetAuthToken').catch(function(e){throw new Error(e.message+'. Если окно разрешения не появилось, VK не завершил запрос доступа; загрузка не начиналась.');});
     token=auth.access_token;
     if(!token)throw new Error('VK не выдал токен photos.');
     say('Разрешение photos получено.');
@@ -88,7 +90,8 @@ async function remove(){
     if(!token){
       var q=new URLSearchParams(location.search);appId=Number(q.get('vk_app_id'))||DEFAULT_APP_ID;
       if(!appId)throw new Error('Не удалось получить ID VK Mini App.');
-      var auth=await window.vkBridge.send('VKWebAppGetAuthToken',{app_id:appId,scope:'photos'});
+      say('Повторно запрашиваю разрешение photos для очистки…');
+      var auth=await withTimeout(window.vkBridge.send('VKWebAppGetAuthToken',{app_id:appId,scope:'photos'}),'VKWebAppGetAuthToken при очистке');
       token=auth.access_token;
     }
     if(photoId&&ownerId){await api('photos.delete',{owner_id:ownerId,photo_id:photoId});say('Тестовое фото удалено.');}
