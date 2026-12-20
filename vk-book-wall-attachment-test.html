@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101a32">
+  <title>Тест публикации обложки VK — Мамчкин и Папчкин</title>
+  <meta name="description" content="Изолированный тест публикации записи ВКонтакте с прикреплённой обложкой и ссылкой на демонстрационную семейную книгу.">
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;padding:22px 16px;background:#0b1426;color:#edf2f8;font:16px/1.55 system-ui,-apple-system,sans-serif}
+    main{max-width:620px;margin:0 auto}
+    .cover{width:100%;display:block;aspect-ratio:16/9;object-fit:cover;border:1px solid #aebed0;border-radius:18px;box-shadow:0 12px 40px #0008}
+    h1{font-size:clamp(24px,6vw,34px);line-height:1.15;margin:22px 0 10px}
+    p{color:#c3cfde}
+    .panel{margin-top:20px;padding:18px;border:1px solid #657991;border-radius:16px;background:linear-gradient(145deg,#172844,#101a2d)}
+    button{display:block;width:100%;min-height:52px;margin-top:14px;padding:12px 18px;border:1px solid #d5e0eb;border-radius:13px;background:#dce7f3;color:#13233b;font-weight:750;font-size:16px}
+    button:disabled{opacity:.55}
+    #status{white-space:pre-wrap;margin-top:16px;padding:12px;border-radius:10px;background:#0c1729;color:#d9e5f2;font-size:14px}
+    small{display:block;color:#9eafc4;margin-top:14px}
+  </style>
+</head>
+<body>
+<main>
+  <img class="cover" src="h-memories.jpg" alt="Тестовая обложка семейных воспоминаний">
+  <h1>Публикация с обложкой</h1>
+  <p>Проверяем, сможет ли VK прикрепить изображение к записи на стене как отдельную фотографию, а не только показать предпросмотр ссылки.</p>
+  <section class="panel">
+    <strong>Что будет опубликовано</strong>
+    <p>Тестовая обложка «Семейные воспоминания» и ссылка на демонстрационную страницу. Личных фото, видео, аудио и данных семейного архива здесь нет.</p>
+    <button id="publish" type="button" disabled>Подключаем VK…</button>
+    <div id="status" role="status">Инициализация VK Bridge…</div>
+    <small>Публикация запускается только после нажатия кнопки. Перед отправкой VK покажет окно подтверждения.</small>
+  </section>
+</main>
+<script src="https://unpkg.com/@vkontakte/vk-bridge@2.15.12/dist/browser.min.js"></script>
+<script>
+(function(){
+  const button=document.getElementById('publish');
+  const status=document.getElementById('status');
+  const shareUrl='https://ruslanbabanov888-dev.github.io/mamchkin-papchkin/vk-book-share-preview-test.html';
+  const coverUrl='https://ruslanbabanov888-dev.github.io/mamchkin-papchkin/h-memories.jpg';
+  function setStatus(text){status.textContent=text;}
+  async function init(){
+    if(!window.vkBridge||typeof window.vkBridge.send!=='function'){
+      button.disabled=true;
+      button.textContent='VK Bridge недоступен';
+      setStatus('Эта страница открыта вне VK Mini App. Чтобы проверить публикацию, её нужно открыть внутри запущенного приложения ВКонтакте.');
+      return;
+    }
+    try{
+      await window.vkBridge.send('VKWebAppInit');
+      button.disabled=false;
+      button.textContent='Опубликовать тест на своей стене';
+      setStatus('VK Bridge подключён. Нажмите кнопку, чтобы открыть окно публикации с обложкой и ссылкой.');
+    }catch(error){
+      button.disabled=true;
+      button.textContent='VK не подключён';
+      setStatus('VK Bridge не подтвердил запуск. Откройте тест внутри VK Mini App.\n'+(error&&error.message?error.message:String(error)));
+    }
+  }
+  button.addEventListener('click',async function(){
+    button.disabled=true;
+    setStatus('Открываем окно публикации VK…');
+    try{
+      const result=await window.vkBridge.send('VKWebAppShowWallPostBox',{
+        message:'Семейные воспоминания ❤️\nНаша семейная история — важные моменты и тёплые воспоминания. Откройте демонстрационную книгу: '+shareUrl,
+        upload_attachments:[coverUrl]
+      });
+      setStatus('VK вернул ответ: '+JSON.stringify(result)+'\nПроверьте свою стену: обложка должна отображаться отдельным фото, а ссылка — в тексте записи.');
+    }catch(error){
+      setStatus('VK не открыл публикацию или вернул ошибку:\n'+(error&&error.message?error.message:JSON.stringify(error)));
+    }finally{
+      button.disabled=false;
+    }
+  });
+  init();
+})();
+</script>
+</body>
+</html>
