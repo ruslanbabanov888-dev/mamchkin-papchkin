@@ -1,7 +1,7 @@
 // Мамчкин и Папчкин — Service Worker
 // Сетевой приоритет для страниц, кеш для статических ресурсов и офлайн-резерв.
 
-const CACHE = 'mamchkin-papchkin-vk-v5';
+const CACHE = 'mamchkin-papchkin-vk-v6';
 const LEGACY_CACHES = ['mamchkin-v3', 'mamchkin-v5'];
 
 const CORE_FILES = [
@@ -23,6 +23,7 @@ const OPTIONAL_FILES = [
   'vk-premium.js',
   'notes-storage.js',
   'printer.js',
+  'vk-file-delivery.js',
   'book-export.js',
   'book-viewer.js',
   'new-year-memories.js',
