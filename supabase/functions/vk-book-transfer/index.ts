@@ -65,7 +65,7 @@ async function verifyLaunchParams(raw: string): Promise<number | null> {
   const digest = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(canonical)));
   let binary = "";
   for (const b of digest) binary += String.fromCharCode(b);
-  const expected = btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+  const expected = btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
   return safeEqual(expected, signature) ? userId : null;
 }
 
@@ -111,14 +111,17 @@ async function deleteStorageObjects(paths: string[]): Promise<void> {
 function safeFileName(raw: string): string {
   let value = "Семейная-книга.html";
   try { value = decodeURIComponent(raw || value); } catch { value = raw || value; }
-  value = value.replace(/[\\/\\\\:*?"<>|\u0000-\u001f]/g, "-").trim().slice(0, 120);
+  value = Array.from(value, ch => { const code = ch.charCodeAt(0); return "/\\:*?\"<>|".includes(ch) || code < 32 || code === 127 ? "-" : ch; }).join("").trim().slice(0, 120);
   if (!value) value = "Семейная-книга.html";
-  if (!/\.html?$/i.test(value)) value += ".html";
+  if (!value.toLowerCase().endsWith(".html") && !value.toLowerCase().endsWith(".htm")) value += ".html";
   return value;
 }
 
 function disposition(fileName: string): string {
-  const ascii = fileName.replace(/[^\x20-\x7E]/g, "_").replace(/["\\]/g, "_");
+  const ascii = Array.from(fileName, ch => {
+    const code = ch.charCodeAt(0);
+    return code >= 32 && code <= 126 && ch !== '"' && ch !== "\\\\" ? ch : "_";
+  }).join("");
   return 'attachment; filename="' + ascii + '"; filename*=UTF-8\'\'' + encodeURIComponent(fileName);
 }
 
@@ -222,7 +225,7 @@ async function cleanupExpired(req: Request): Promise<Response> {
   const rows = await rpc("list_expired_vk_book_exports", {});
   const expired = Array.isArray(rows) ? rows : [];
   if (!expired.length) return json({ ok: true, removed: 0 });
-  const paths = expired.map((row: any) => String(row.object_path)).filter((path: string) => /^[0-9a-f]{64}\.html$/.test(path));
+  const paths = expired.map((row: any) => String(row.object_path)).filter((path: string) => path.endsWith(".html") && /^[0-9a-f]{64}$/.test(path.slice(0, -5)));
   await deleteStorageObjects(paths);
   const hashes = expired.map((row: any) => String(row.token_hash)).filter((hash: string) => /^[0-9a-f]{64}$/.test(hash));
   const removed = await rpc("delete_expired_vk_book_exports", { p_token_hashes: hashes });
