@@ -1418,7 +1418,7 @@ mpMediaRefresh();
   function shareUrl(slug){return shareEndpoint+'?slug='+encodeURIComponent(slug)}
   async function getVkLaunchParams(){
    if(!window.vkBridge||typeof window.vkBridge.send!=='function')throw new Error('Откройте игру внутри ВКонтакте.');
-   const raw=window.location.search.replace(/^\\?/,'');
+   const raw=window.location.search.replace(/^\?/,'');
    if(new URLSearchParams(raw).has('sign'))return raw;
    const launch=await window.vkBridge.send('VKWebAppGetLaunchParams');
    const params=new URLSearchParams();
