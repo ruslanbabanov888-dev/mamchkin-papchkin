@@ -43,8 +43,8 @@
   return download(file,name,type);
  }
  window.MPPrinter={
-  saveBlob:async(blob,name,type)=>isVkMiniApp()?shareInVk(blob,name,type):download(blob,name,type),
-  saveHtml:async(html,name)=>{const blob=new Blob([html],{type:'text/html;charset=utf-8'});return isVkMiniApp()?shareInVk(blob,name,'text/html'):download(blob,name,'text/html')},
+  saveBlob:async(blob,name,type)=>{if(isVkMiniApp()){log('vk-download-path','native browser download');return download(blob,name,type)}return download(blob,name,type)},
+  saveHtml:async(html,name)=>{const blob=new Blob([html],{type:'text/html;charset=utf-8'});if(isVkMiniApp()){log('vk-download-path','native browser download');return download(blob,name,'text/html')}return download(blob,name,'text/html')},
   shareBlob,
   printHtml:async(html,title)=>{const w=window.open('','_blank');if(!w)throw new Error('Браузер заблокировал окно печати');w.document.open();w.document.write(String(html));w.document.close();w.document.title=title||'Мамчкин и Папчкин';w.focus();setTimeout(()=>w.print(),350);log('print',title);return {printed:true};},
   getDiagnosticsText:()=>diagnostics.join('\\n')
