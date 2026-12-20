@@ -1455,7 +1455,10 @@ mpMediaRefresh();
    const launchParams=await getVkLaunchParams();
    const response=await fetch(shareEndpoint,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'publish',launch_params:launchParams,html:html})});
    const data=await response.json().catch(()=>({error:'invalid_server_response'}));
-   if(!response.ok||!data.ok||!data.slug)throw new Error(data.error||('HTTP '+response.status));
+   if(!response.ok||!data.ok||!data.slug){
+    const messages={storage_quota_reached:t('Облачное место для опубликованных книг достигло лимита 600 МБ. Попробуйте позже.','The 600 MB shared-book storage limit has been reached. Try again later.'),unauthorized:t('VK не подтвердил запуск приложения. Закройте игру и откройте её заново.','VK could not verify the app launch. Close and reopen the app.'),storage_upload_failed:t('Не удалось загрузить копию книги в хранилище. Личный архив не изменён.','Could not upload the book copy. Your private archive was not changed.'),storage_quota_check_failed:t('Не удалось проверить свободное место для публикации. Попробуйте позже.','Could not check available publication storage. Try again later.')};
+    throw new Error(messages[data.error]||data.error||('HTTP '+response.status));
+   }
    shareRecord={slug:data.slug,kind:storageKind,createdAt:Date.now()};
    try{localStorage.setItem(shareStorageKey,JSON.stringify(shareRecord))}catch(_){}
    shareStatus.textContent=t('Копия создана. Размер: ','Copy created. Size: ')+Math.round((data.size_bytes||size)/1024)+' KB.';
