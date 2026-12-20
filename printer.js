@@ -19,7 +19,7 @@
  }
  async function shareBlob(blob,name,type){
   const file=blob instanceof File?blob:new File([blob],name||'share',{type:type||blob?.type||'application/octet-stream'});
-  if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]})){
+  if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){
    try{await navigator.share({files:[file],title:name||'Мамчкин и Папчкин'});log('share','native');return {shared:true,method:'web-share'};}
    catch(e){if(e?.name==='AbortError')return {cancelled:true};log('share-fallback',e?.message||e);}
   }
