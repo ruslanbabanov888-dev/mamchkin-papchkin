@@ -41,20 +41,19 @@ window.MPBookExport={
  async createStandaloneHtml(html){
   if(typeof html!=='string'||!/<html[\s>]/i.test(html))throw new Error('Содержимое книги не собрано');
   const parsed=new DOMParser().parseFromString(html,'text/html');
-  for(const item of parsed.querySelectorAll('img[src],video[src],audio[src],source[src]')){
-   const src=item.getAttribute('src')||'';
-   if(!src||src.startsWith('data:'))continue;
-   if(src.startsWith('blob:')){
-    const response=await fetch(src);
-    if(!response.ok)throw new Error('Не удалось прочитать временное фото или аудио для экспорта');
-    const blob=await response.blob(),bytes=new Uint8Array(await blob.arrayBuffer());
-    let binary='';
-    for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
-    item.setAttribute('src','data:'+(blob.type||'application/octet-stream')+';base64,'+btoa(binary));
-    continue;
-   }
-   throw new Error('Не удалось подготовить автономную книгу: обнаружена внешняя ссылка '+src.slice(0,80));
-  }
+  const inlineMedia=async(item,attribute)=>{
+   const src=item.getAttribute(attribute)||'';
+   if(!src||src.startsWith('data:'))return;
+   if(!src.startsWith('blob:'))throw new Error('Не удалось подготовить автономную книгу: обнаружена внешняя ссылка '+src.slice(0,80));
+   const response=await fetch(src);
+   if(!response.ok)throw new Error('Не удалось прочитать временное фото, видео или аудио для экспорта');
+   const blob=await response.blob(),bytes=new Uint8Array(await blob.arrayBuffer());
+   let binary='';
+   for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+   item.setAttribute(attribute,'data:'+(blob.type||'application/octet-stream')+';base64,'+btoa(binary));
+  };
+  for(const item of parsed.querySelectorAll('img[src],video[src],audio[src],source[src]'))await inlineMedia(item,'src');
+  for(const item of parsed.querySelectorAll('video[poster]'))await inlineMedia(item,'poster');
   const head=parsed.querySelector('head')||parsed.documentElement;
   if(!/<meta[^>]+charset\\s*=/i.test(html)){
    const meta=parsed.createElement('meta');meta.setAttribute('charset','utf-8');head.prepend(meta);
