@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Тест публикации семейной книги</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#0b1426;color:#edf2f8;font:15px/1.5 system-ui,sans-serif;padding:calc(18px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
+main{max-width:620px;margin:0 auto}h1{font-size:23px;line-height:1.2;margin:8px 0 12px}.muted{color:#aab8ca}.panel{border:1px solid #33445f;border-radius:16px;padding:16px;background:#111e34;margin:16px 0}button,a.action{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:11px 16px;border:1px solid #b9c9dc;border-radius:12px;background:#dce7f3;color:#13233b;font-weight:700;text-decoration:none;cursor:pointer;width:100%;margin:7px 0}button.secondary{background:#172a46;color:#edf2f8;border-color:#536984}button:disabled{opacity:.55}.status{white-space:pre-wrap;overflow-wrap:anywhere;color:#d4dfec}.link{display:block;overflow-wrap:anywhere;color:#b8d5ff}.hidden{display:none}.preview{width:100%;border-radius:12px;border:1px solid #465a77}
+</style>
+</head>
+<body>
+<main>
+<h1>Тест публикации семейной книги</h1>
+<p class="muted">Изолированная проверка на искусственных данных. Личный семейный архив не читается. Будет создана одна демонстрационная HTML-книга с тестовой иллюстрацией.</p>
+<div class="panel">
+<strong>Что проверяем</strong>
+<ul><li>Загрузка HTML-снимка в закрытое хранилище.</li><li>Открытие книги по случайной ссылке.</li><li>Отключение публикации владельцем.</li></ul>
+<img class="preview" alt="Искусственная тестовая иллюстрация" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI4MDAiIGhlaWdodD0iNDUwIiB2aWV3Qm94PSIwIDAgODAwIDQ1MCI+PHJlY3Qgd2lkdGg9IjgwMCIgaGVpZ2h0PSI0NTAiIGZpbGw9IiMxMTFjMzAiLz48cmVjdCB4PSIyMCIgeT0iMjAiIHdpZHRoPSI3NjAiIGhlaWdodD0iNDEwIiByeD0iMjQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2E5YmNkMiIgc3Ryb2tlLXdpZHRoPSI0Ii8+PHRleHQgeD0iNDAwIiB5PSIyMDAiIGZpbGw9IiNmMGY0ZmEiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjQwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5WSyBCT09LIFRFU1Q8L3RleHQ+PHRleHQgeD0iNDAwIiB5PSIyNTAiIGZpbGw9IiNiOWM5ZDkiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjIwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5zeW50aGV0aWMgZGF0YSBvbmx5PC90ZXh0Pjwvc3ZnPg==">
+<button id="publish">Создать и опубликовать тестовую книгу</button>
+<div id="result" class="hidden">
+<p><strong>Ссылка на тестовую книгу:</strong></p><a id="booklink" class="link" target="_blank" rel="noopener"></a>
+<button id="open" class="secondary">Открыть тестовую книгу</button>
+<button id="copy" class="secondary">Скопировать ссылку</button>
+<button id="revoke">Отключить публикацию и удалить тестовый файл</button>
+</div>
+</div>
+<div class="panel"><strong>Состояние проверки</strong><p id="status" class="status">Готово к запуску.</p></div>
+<p class="muted">Это техническая страница. Не загружайте сюда личные фотографии и не используйте её для публикации настоящей книги.</p>
+</main>
+<script>
+(function(){
+"use strict";
+const endpoint="https://hfjfjmkvqdqmdkcdeoxj.supabase.co/functions/v1/vk-public-book-prototype";
+const launchParams=window.location.search.replace(/^\?/,"");
+const status=document.getElementById("status"),publish=document.getElementById("publish"),result=document.getElementById("result");
+let slug="",url="";
+const syntheticHtml='<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VK BOOK TEST</title><style>body{margin:0;padding:24px;background:#0b1426;color:#eef3fa;font:16px system-ui;text-align:center}main{max-width:700px;margin:5vh auto;border:1px solid #a9bcd2;border-radius:18px;padding:24px}img{max-width:100%;border-radius:12px}</style></head><body><main><h1>VK BOOK TEST</h1><p>Это искусственная тестовая книга. Личных данных здесь нет.</p><img alt="VK BOOK TEST" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI4MDAiIGhlaWdodD0iNDUwIj48cmVjdCB3aWR0aD0iODAwIiBoZWlnaHQ9IjQ1MCIgZmlsbD0iIzExMWMzMCIvPjx0ZXh0IHg9IjQwMCIgeT0iMjMwIiBmaWxsPSJ3aGl0ZSIgZm9udC1zaXplPSI0OCIgdGV4dC1hbmNob3I9Im1pZGRsZSI+VksgVEVTVDwvdGV4dD48L3N2Zz4="></main></body></html>';
+async function post(body){
+ const r=await fetch(endpoint,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({...body,launch_params:launchParams})});
+ const data=await r.json().catch(()=>({error:"invalid_server_response"}));
+ if(!r.ok)throw new Error(data.error||("HTTP "+r.status));
+ return data;
+}
+publish.addEventListener("click",async()=>{
+ if(!launchParams){status.textContent="Не найдены параметры запуска VK. Откройте страницу из VK Mini App.";return;}
+ publish.disabled=true;status.textContent="Проверяем подпись запуска и загружаем синтетическую книгу…";
+ try{
+  const data=await post({action:"publish",html:syntheticHtml});
+  slug=data.slug;url=endpoint+"?slug="+encodeURIComponent(slug);
+  document.getElementById("booklink").href=url;document.getElementById("booklink").textContent=url;
+  result.classList.remove("hidden");status.textContent="Книга загружена. Размер: "+data.size_bytes+" байт. Откройте ссылку и проверьте, что отображается VK BOOK TEST.";
+ }catch(e){status.textContent="Ошибка публикации: "+e.message;}
+ finally{publish.disabled=false;}
+});
+document.getElementById("open").addEventListener("click",()=>{if(url)window.open(url,"_blank","noopener");});
+document.getElementById("copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(url);status.textContent="Ссылка скопирована.";}catch{status.textContent="Не удалось скопировать автоматически. Скопируйте ссылку из текста выше."; }});
+document.getElementById("revoke").addEventListener("click",async()=>{
+ if(!slug)return;const b=document.getElementById("revoke");b.disabled=true;status.textContent="Отключаем публикацию…";
+ try{await post({action:"revoke",slug});status.textContent="Публикация отключена. Повторное открытие ссылки должно вернуть страницу недоступности.";result.classList.add("hidden");slug="";url="";}
+ catch(e){status.textContent="Ошибка отключения: "+e.message;b.disabled=false;}
+});
+})();
+</script>
+</body></html>
