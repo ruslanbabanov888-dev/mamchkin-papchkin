@@ -28,7 +28,8 @@ button:disabled{opacity:.45}pre{white-space:pre-wrap;overflow-wrap:anywhere;padd
 (function(){
 'use strict';
 var log=document.getElementById('log'),start=document.getElementById('start'),cleanup=document.getElementById('cleanup');
-var token=null,albumId=null,photoId=null,ownerId=null,appId=null;\nvar DEFAULT_APP_ID=54897252;
+var token=null,albumId=null,photoId=null,ownerId=null,appId=null;
+var DEFAULT_APP_ID=54897252;
 function say(s){log.textContent+=((log.textContent?'\n':'')+s);}
 function withTimeout(p,label){return Promise.race([p,new Promise(function(_,reject){setTimeout(function(){reject(new Error(label+' — VK не ответил за 12 секунд'));},12000);})]);}
 function fail(e){say('ОШИБКА: '+(e&&e.message||String(e)));start.disabled=false;if(albumId)cleanup.disabled=false;}
