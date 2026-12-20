@@ -30,7 +30,7 @@ button:disabled{opacity:.45}pre{white-space:pre-wrap;overflow-wrap:anywhere;padd
 var log=document.getElementById('log'),start=document.getElementById('start'),cleanup=document.getElementById('cleanup');
 var token=null,albumId=null,photoId=null,ownerId=null,appId=null;
 function say(s){log.textContent+=((log.textContent?'\n':'')+s);}
-function fail(e){say('ОШИБКА: '+(e&&e.message||String(e)));start.disabled=false;}
+function fail(e){say('ОШИБКА: '+(e&&e.message||String(e)));start.disabled=false;if(albumId)cleanup.disabled=false;}
 function api(method,params){
   return window.vkBridge.send('VKWebAppCallAPIMethod',{method:method,params:Object.assign({v:'5.199',access_token:token},params||{})}).then(function(r){
     if(r.error)throw new Error(r.error.error_msg||JSON.stringify(r.error));
