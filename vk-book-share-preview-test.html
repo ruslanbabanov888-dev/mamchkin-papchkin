@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101a32">
+  <title>Семейные воспоминания — тест публикации</title>
+  <meta name="description" content="Небольшая демонстрация того, как семейная книга «Мамчкин & Папчкин» будет выглядеть при публикации во ВКонтакте.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Семейные воспоминания ❤️">
+  <meta property="og:description" content="Наша семейная история — важные моменты, фотографии и тёплые воспоминания. Откройте демонстрационную книгу.">
+  <meta property="og:image" content="https://ruslanbabanov888-dev.github.io/mamchkin-papchkin/h-memories.jpg">
+  <meta property="og:image:alt" content="Обложка семейных воспоминаний Мамчкин и Папчкин">
+  <meta property="og:url" content="https://ruslanbabanov888-dev.github.io/mamchkin-papchkin/vk-book-share-preview-test.html">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Семейные воспоминания ❤️">
+  <meta name="twitter:description" content="Наша семейная история — важные моменты и тёплые воспоминания.">
+  <meta name="twitter:image" content="https://ruslanbabanov888-dev.github.io/mamchkin-papchkin/h-memories.jpg">
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:#0b1426;color:#edf2f8;font:16px/1.55 system-ui,-apple-system,sans-serif;padding:24px 16px}
+    main{max-width:680px;margin:0 auto}
+    .cover{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border:1px solid #aebed0;border-radius:20px;box-shadow:0 12px 40px #0008}
+    h1{font-size:clamp(25px,6vw,36px);line-height:1.15;margin:24px 0 10px}
+    p{color:#c3cfde}
+    .card{margin-top:20px;padding:20px;border:1px solid #657991;border-radius:18px;background:linear-gradient(145deg,#172844,#101a2d)}
+    a.button{display:flex;align-items:center;justify-content:center;min-height:52px;margin-top:14px;padding:12px 18px;border:1px solid #d5e0eb;border-radius:13px;background:#dce7f3;color:#13233b;font-weight:750;text-decoration:none}
+    .secondary{background:#172a46!important;color:#edf2f8!important}
+    small{display:block;color:#9eafc4;margin-top:18px}
+  </style>
+</head>
+<body>
+  <main>
+    <img class="cover" src="h-memories.jpg" alt="Обложка семейных воспоминаний">
+    <h1>Семейные воспоминания ❤️</h1>
+    <p>Небольшая демонстрация семейной книги «Мамчкин & Папчкин». Здесь будет открываться отдельная публикационная копия книги — оригинал семейного архива останется на устройстве владельца.</p>
+    <section class="card">
+      <strong>Наша семейная история</strong>
+      <p>Важные моменты, фотографии и тёплые воспоминания, собранные в одной книге.</p>
+      <a class="button" href="https://vk.com/share.php?url=https%3A%2F%2Fruslanbabanov888-dev.github.io%2Fmamchkin-papchkin%2Fvk-book-share-preview-test.html" target="_blank" rel="noopener">Поделиться во ВКонтакте</a>
+      <a class="button secondary" href="https://ruslanbabanov888-dev.github.io/mamchkin-papchkin/vk-book-share-preview-test.html" id="copyLink">Скопировать ссылку</a>
+      <small>Это тестовая страница без личных фотографий, видео и аудиозаписей.</small>
+    </section>
+  </main>
+  <script>
+    document.getElementById('copyLink').addEventListener('click',async function(e){
+      e.preventDefault();
+      try{await navigator.clipboard.writeText(location.href);this.textContent='Ссылка скопирована';}
+      catch(_){window.prompt('Скопируйте ссылку на тестовую книгу',location.href);}
+    });
+  </script>
+</body>
+</html>
