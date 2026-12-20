@@ -55,14 +55,14 @@ window.MPBookExport={
   for(const item of parsed.querySelectorAll('img[src],video[src],audio[src],source[src]'))await inlineMedia(item,'src');
   for(const item of parsed.querySelectorAll('video[poster]'))await inlineMedia(item,'poster');
   const head=parsed.querySelector('head')||parsed.documentElement;
-  if(!/<meta[^>]+charset\\s*=/i.test(html)){
+  if(!parsed.querySelector('meta[charset]')){
    const meta=parsed.createElement('meta');meta.setAttribute('charset','utf-8');head.prepend(meta);
   }
   const offlineStyle=parsed.createElement('style');
   offlineStyle.textContent='.offline-action{display:inline-block;margin:8px;padding:8px 12px;border:1px solid #bd914d;border-radius:14px;color:#d9bd87;font:12px Arial,sans-serif}';
   head.appendChild(offlineStyle);
   const standalone='<!doctype html>'+parsed.documentElement.outerHTML;
-  return new Blob(['<!doctype html>'+standalone],{type:'text/html;charset=utf-8'});
+  return new Blob([standalone],{type:'text/html;charset=utf-8'});
  },
  async createZip(html){
   if(typeof html!=='string'||!/<html[\s>]/i.test(html))throw new Error('Содержимое книги не собрано');
