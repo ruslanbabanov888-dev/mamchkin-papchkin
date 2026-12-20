@@ -1474,9 +1474,10 @@ mpMediaRefresh();
   }
   async function copyShareLink(){
    try{const link=await ensureShareLink();if(!link)return;
-    if(navigator.clipboard&&navigator.clipboard.writeText)await navigator.clipboard.writeText(link);
-    else if(window.vkBridge)await window.vkBridge.send('VKWebAppCopyText',{text:link});
-    else{window.prompt(t('Скопируйте ссылку на книгу','Copy the book link'),link);return}
+    let copied=false;
+    try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(link);copied=true}}catch(_){}
+    if(!copied&&window.vkBridge){try{await window.vkBridge.send('VKWebAppCopyText',{text:link});copied=true}catch(_){}}
+    if(!copied){window.prompt(t('Скопируйте ссылку на книгу','Copy the book link'),link);return}
     shareStatus.textContent=t('Ссылка скопирована. Её можно отправить любым удобным способом.','Link copied. You can send it using any app.')}
    catch(e){shareStatus.textContent=t('Не удалось скопировать ссылку: ','Could not copy the link: ')+(e.message||String(e))}
   }
