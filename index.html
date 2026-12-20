@@ -1398,8 +1398,105 @@ mpMediaRefresh();
   });
   bar.append(makeButton(t('Изменить обложку','Change cover'),()=>coverPicker.click()));
   bar.append(coverPicker);
-  
-  overlay.append(bar,frame);document.body.appendChild(overlay);frame.srcdoc=renderDoc();
+
+  const shareEndpoint='https://hfjfjmkvqdqmdkcdeoxj.supabase.co/functions/v1/vk-public-book-prototype';
+  const shareStorageKey='mp-public-book-share-v1';
+  let shareRecord=null;
+  try{shareRecord=JSON.parse(localStorage.getItem(shareStorageKey)||'null')}catch(_){}
+  const sharePanel=document.createElement('div');
+  sharePanel.hidden=true;
+  sharePanel.style.cssText='padding:12px 14px;'+(winterBook?'background:#f7fbff;border-bottom:1px solid #c9d9e8;':'background:#111e34;border-bottom:1px solid #c49a5c;');
+  const shareActions=document.createElement('div');
+  shareActions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:760px;margin:0 auto';
+  const shareStatus=document.createElement('div');
+  shareStatus.style.cssText='max-width:760px;margin:7px auto 0;text-align:center;font:12px/1.45 system-ui,sans-serif;'+(winterBook?'color:#385675;':'color:#d2dced;');
+  const addShareAction=(label,fn,secondary)=>{
+   const b=document.createElement('button');b.type='button';b.textContent=label;
+   b.style.cssText='border-radius:18px;padding:9px 13px;font-weight:700;'+(winterBook?'border:1px solid #91abc5;background:'+(secondary?'#fff':'#e7f0f8')+';color:#173451;':'border:1px solid '+(secondary?'#536984':'#d6b77b')+';background:'+(secondary?'#172a46':'#c49a5c')+';color:'+(secondary?'#edf2f8':'#101a32')+';');
+   b.addEventListener('click',fn);shareActions.appendChild(b);return b;
+  };
+  function shareUrl(slug){return shareEndpoint+'?slug='+encodeURIComponent(slug)}
+  async function getVkLaunchParams(){
+   if(!window.vkBridge||typeof window.vkBridge.send!=='function')throw new Error('Откройте игру внутри ВКонтакте.');
+   const raw=window.location.search.replace(/^\\?/,'');
+   if(new URLSearchParams(raw).has('sign'))return raw;
+   const launch=await window.vkBridge.send('VKWebAppGetLaunchParams');
+   const params=new URLSearchParams();
+   Object.entries(launch||{}).forEach(([k,v])=>{if(k==='sign'||k.startsWith('vk_'))params.set(k,String(v))});
+   if(!params.has('sign'))throw new Error('VK не передал подпись запуска. Закройте игру и откройте её заново из ВКонтакте.');
+   return params.toString();
+  }
+  async function makeShareHtml(source){
+   const parsed=new DOMParser().parseFromString(source,'text/html');
+   const targets=[];
+   parsed.querySelectorAll('img[src],video[src],audio[src],source[src]').forEach(node=>targets.push([node,'src']));
+   parsed.querySelectorAll('video[poster]').forEach(node=>targets.push([node,'poster']));
+   for(const [node,attr] of targets){
+    const src=node.getAttribute(attr)||'';
+    if(!src||src.startsWith('data:'))continue;
+    const assetUrl=new URL(src,window.location.href);
+    if(assetUrl.origin!==window.location.origin)throw new Error('В книге найден внешний медиафайл. Публикация остановлена, личные данные не отправлены.');
+    const response=await fetch(assetUrl.href,{credentials:'omit'});
+    if(!response.ok)throw new Error('Не удалось встроить обложку или медиафайл в публикационную копию.');
+    const blob=await response.blob(),bytes=new Uint8Array(await blob.arrayBuffer());
+    let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+    node.setAttribute(attr,'data:'+(blob.type||'application/octet-stream')+';base64,'+btoa(binary));
+   }
+   return '<!doctype html>'+parsed.documentElement.outerHTML;
+  }
+  async function ensureShareLink(){
+   if(shareRecord&&shareRecord.kind===storageKind&&shareRecord.slug)return shareUrl(shareRecord.slug);
+   if(!window.confirm(t('Создать ссылку на эту книгу? Отдельная копия книги, включая выбранные фото, видео и аудио, будет загружена в облако. Любой, у кого есть ссылка, сможет её посмотреть. Личный архив на устройстве не изменится. Ссылку можно отключить. Новая публикация заменит предыдущую ссылку этого пользователя.','Create a link to this book? A separate copy, including selected photos, videos and audio, will be uploaded to cloud storage. Anyone with the link can view it. Your private archive on this device will not change. You can revoke the link. A new publication replaces your previous link.')))return null;
+   shareStatus.textContent=t('Подготавливаем отдельную копию книги…','Preparing a separate book copy…');
+   const html=await makeShareHtml(renderDoc());
+   const size=new TextEncoder().encode(html).byteLength;
+   const maxSize=15*1024*1024;
+   if(size>maxSize)throw new Error(t('Книга весит больше 15 МБ. Уменьшите размер медиафайлов или выберите меньше воспоминаний.','The book is larger than 15 MB. Reduce media file sizes or select fewer memories.'));
+   const launchParams=await getVkLaunchParams();
+   const response=await fetch(shareEndpoint,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'publish',launch_params:launchParams,html:html})});
+   const data=await response.json().catch(()=>({error:'invalid_server_response'}));
+   if(!response.ok||!data.ok||!data.slug)throw new Error(data.error||('HTTP '+response.status));
+   shareRecord={slug:data.slug,kind:storageKind,createdAt:Date.now()};
+   try{localStorage.setItem(shareStorageKey,JSON.stringify(shareRecord))}catch(_){}
+   shareStatus.textContent=t('Копия создана. Размер: ','Copy created. Size: ')+Math.round((data.size_bytes||size)/1024)+' KB.';
+   return shareUrl(data.slug);
+  }
+  async function shareWithFriends(){
+   try{const link=await ensureShareLink();if(!link)return;await window.vkBridge.send('VKWebAppShare',{link:link});shareStatus.textContent=t('VK открыл окно отправки ссылки. Выберите получателя.','VK opened the link-sharing dialog. Choose a recipient.')}
+   catch(e){shareStatus.textContent=t('Не удалось открыть отправку: ','Could not open sharing: ')+(e.message||String(e))}
+  }
+  async function publishToWall(){
+   try{const link=await ensureShareLink();if(!link)return;await window.vkBridge.send('VKWebAppShowWallPostBox',{message:t('Делюсь нашей семейной книгой ❤️','Sharing our family book ❤️'),attachments:link});shareStatus.textContent=t('Окно публикации VK открыто. Проверьте запись и подтвердите её в VK.','VK post composer opened. Review the post and confirm it in VK.')}
+   catch(e){shareStatus.textContent=t('Не удалось открыть публикацию: ','Could not open the post composer: ')+(e.message||String(e))}
+  }
+  async function copyShareLink(){
+   try{const link=await ensureShareLink();if(!link)return;
+    if(navigator.clipboard&&navigator.clipboard.writeText)await navigator.clipboard.writeText(link);
+    else if(window.vkBridge)await window.vkBridge.send('VKWebAppCopyText',{text:link});
+    else{window.prompt(t('Скопируйте ссылку на книгу','Copy the book link'),link);return}
+    shareStatus.textContent=t('Ссылка скопирована. Её можно отправить любым удобным способом.','Link copied. You can send it using any app.')}
+   catch(e){shareStatus.textContent=t('Не удалось скопировать ссылку: ','Could not copy the link: ')+(e.message||String(e))}
+  }
+  async function revokeShare(){
+   if(!shareRecord||shareRecord.kind!==storageKind||!shareRecord.slug){shareStatus.textContent=t('Для этой книги пока нет активной ссылки.','This book has no active share link yet.');return}
+   if(!window.confirm(t('Отключить ссылку? После этого другие люди больше не смогут открыть эту публикационную копию.','Revoke this link? Other people will no longer be able to open this published copy.')))return;
+   try{
+    const launchParams=await getVkLaunchParams();
+    const response=await fetch(shareEndpoint,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'revoke',launch_params:launchParams,slug:shareRecord.slug})});
+    const data=await response.json().catch(()=>({error:'invalid_server_response'}));
+    if(!response.ok||!data.revoked)throw new Error(data.error||('HTTP '+response.status));
+    shareRecord=null;try{localStorage.removeItem(shareStorageKey)}catch(_){}
+    shareStatus.textContent=t('Публикация отключена. Старая ссылка больше не открывает книгу.','Publication revoked. The old link no longer opens the book.');
+   }catch(e){shareStatus.textContent=t('Не удалось отключить ссылку: ','Could not revoke the link: ')+(e.message||String(e))}
+  }
+  addShareAction(t('Отправить друзьям','Send to friends'),shareWithFriends,false);
+  addShareAction(t('Опубликовать на стене VK','Post on VK wall'),publishToWall,false);
+  addShareAction(t('Скопировать ссылку','Copy link'),copyShareLink,true);
+  addShareAction(t('Отключить ссылку','Revoke link'),revokeShare,true);
+  sharePanel.append(shareActions,shareStatus);
+  bar.append(makeButton(t('Поделиться книгой','Share book'),()=>{sharePanel.hidden=!sharePanel.hidden}));
+
+  overlay.append(bar,sharePanel,frame);document.body.appendChild(overlay);frame.srcdoc=renderDoc();
  }
 
  async function mpBookMediaMarkup(list,mediaClass=''){
