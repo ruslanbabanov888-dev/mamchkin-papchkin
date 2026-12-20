@@ -13,6 +13,7 @@
       button.disabled=true;
       button.textContent='Открываем тест…';
       var target=new URL('vk-media-storage-test.html',window.location.href);
+      target.search=window.location.search;
       window.location.assign(target.href);
     });
     document.body.appendChild(button);
