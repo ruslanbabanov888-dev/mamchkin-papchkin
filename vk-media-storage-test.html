@@ -48,7 +48,7 @@ function makeTestImage(){
   return new Promise(function(resolve,reject){c.toBlob(function(b){b?resolve(b):reject(new Error('Не удалось создать тестовое изображение'));},'image/png');});
 }
 async function run(){
-  start.disabled=true;log.textContent='';
+  start.disabled=true;say('Нажатие зарегистрировано.');
   try{
     if(!window.vkBridge||typeof window.vkBridge.send!=='function')throw new Error('VK Bridge не найден. Откройте страницу внутри приложения ВКонтакте.');
     say('Отправляю VKWebAppInit…');
@@ -101,7 +101,9 @@ async function remove(){
   }catch(e){cleanup.disabled=false;say('Не удалось полностью очистить тестовые данные: '+(e&&e.message||String(e)));}
 }
 start.type='button';cleanup.type='button';
-start.addEventListener('click',run);cleanup.addEventListener('click',function(){say('Нажата кнопка удаления…');remove();});
+start.addEventListener('click',function(){say('Кнопка нажата. Запускаю проверку…');run();});
+cleanup.addEventListener('click',function(){say('Нажата кнопка удаления…');remove();});
+window.addEventListener('error',function(e){if(e&&e.target&&e.target.src){say('ОШИБКА загрузки скрипта: '+e.target.src);}else if(e&&e.message){say('ОШИБКА JavaScript: '+e.message);}} ,true);
 say('Сценарий страницы загружен. Кнопки активны.');
 say('Используется ID приложения: '+DEFAULT_APP_ID+'.');
 })();
