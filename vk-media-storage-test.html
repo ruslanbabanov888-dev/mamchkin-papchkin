@@ -81,7 +81,8 @@ async function remove(){
   cleanup.disabled=true;
   try{
     if(!token){
-      var q=new URLSearchParams(location.search);appId=Number(q.get('vk_app_id'));
+      var q=new URLSearchParams(location.search);var launch=await window.vkBridge.send('VKWebAppGetLaunchParams').catch(function(){return {};});appId=Number((launch&&launch.vk_app_id)||q.get('vk_app_id'));
+      if(!appId)throw new Error('Не удалось получить ID VK Mini App.');
       var auth=await window.vkBridge.send('VKWebAppGetAuthToken',{app_id:appId,scope:'photos'});
       token=auth.access_token;
     }
