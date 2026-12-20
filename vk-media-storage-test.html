@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Техническая проверка VK Photos</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;padding:24px;background:#0f1730;color:#f4f0e8;font:16px/1.5 system-ui,sans-serif}
+main{max-width:620px;margin:6vh auto;padding:24px;border:1px solid #71809b;border-radius:18px;background:#172440}
+h1{font-size:22px;margin:0 0 12px}p{color:#c8d0df}button{width:100%;margin:8px 0;padding:14px;border:0;border-radius:12px;background:#dce4ef;color:#172039;font-weight:700;font-size:16px}
+button:disabled{opacity:.45}pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;border-radius:10px;background:#0b1224;color:#d9e3f2;min-height:90px}
+.note{font-size:13px;color:#aab6c9}
+</style>
+</head>
+<body>
+<main>
+<h1>Проверка загрузки фотографий в VK</h1>
+<p>Изолированная техническая страница. Она не меняет игру и не обращается к семейному архиву. Будет создано одно тестовое изображение (рисунок с надписью TEST), загружено в отдельный альбом «MP VK TEST — удалить» с доступом «Только я».</p>
+<p>После проверки нажмите удаление: тестовое фото и альбом будут удалены. Не используйте эту страницу для личных фотографий.</p>
+<button id="start">1. Запросить доступ и загрузить тестовое фото</button>
+<button id="cleanup" disabled>2. Удалить тестовое фото и альбом</button>
+<pre id="log">Ожидание запуска из VK Mini App…</pre>
+<p class="note">Токен доступа не сохраняется в браузере или на сервере. Тест использует только временную память страницы.</p>
+</main>
+<script src="https://unpkg.com/@vkontakte/vk-bridge@2.15.12/dist/browser.min.js"></script>
+<script>
+(function(){
+'use strict';
+var log=document.getElementById('log'),start=document.getElementById('start'),cleanup=document.getElementById('cleanup');
+var token=null,albumId=null,photoId=null,ownerId=null,appId=null;
+function say(s){log.textContent+=((log.textContent?'\n':'')+s);}
+function fail(e){say('ОШИБКА: '+(e&&e.message||String(e)));start.disabled=false;}
+function api(method,params){
+  return window.vkBridge.send('VKWebAppCallAPIMethod',{method:method,params:Object.assign({v:'5.199',access_token:token},params||{})}).then(function(r){
+    if(r.error)throw new Error(r.error.error_msg||JSON.stringify(r.error));
+    return r.response;
+  });
+}
+function makeTestImage(){
+  var c=document.createElement('canvas');c.width=640;c.height=360;
+  var x=c.getContext('2d');x.fillStyle='#14213d';x.fillRect(0,0,640,360);
+  x.strokeStyle='#dce4ef';x.lineWidth=5;x.strokeRect(18,18,604,324);
+  x.fillStyle='#dce4ef';x.textAlign='center';x.font='bold 54px system-ui';x.fillText('VK PHOTO TEST',320,170);
+  x.font='24px system-ui';x.fillText('Mamchkin & Papchkin',320,220);
+  return new Promise(function(resolve,reject){c.toBlob(function(b){b?resolve(b):reject(new Error('Не удалось создать тестовое изображение'));},'image/png');});
+}
+async function run(){
+  start.disabled=true;log.textContent='';
+  try{
+    if(!window.vkBridge||typeof window.vkBridge.send!=='function')throw new Error('VK Bridge не найден. Откройте страницу внутри приложения ВКонтакте.');
+    var init=await window.vkBridge.send('VKWebAppInit');
+    var q=new URLSearchParams(location.search);appId=Number(q.get('vk_app_id'));
+    if(!appId)throw new Error('В адресе нет vk_app_id. Откройте страницу из запущенного VK Mini App.');
+    say('VK Bridge: инициализирован.');
+    var auth=await window.vkBridge.send('VKWebAppGetAuthToken',{app_id:appId,scope:'photos'});
+    token=auth.access_token;
+    if(!token)throw new Error('VK не выдал токен photos.');
+    say('Разрешение photos получено.');
+    var album=await api('photos.createAlbum',{title:'MP VK TEST — удалить',description:'Временный тест загрузки для Мамчкин и Папчкин',privacy_view:['only_me'],privacy_comment:['only_me']});
+    albumId=album.id;ownerId=album.owner_id;
+    if(!albumId||!ownerId)throw new Error('VK не вернул ID тестового альбома.');
+    say('Создан закрытый тестовый альбом №'+albumId+'.');
+    var server=await api('photos.getUploadServer',{album_id:albumId});
+    if(!server.upload_url)throw new Error('VK не вернул адрес загрузки.');
+    var blob=await makeTestImage(),form=new FormData();
+    form.append('file1',blob,'mp-vk-test.png');
+    var response=await fetch(server.upload_url,{method:'POST',body:form});
+    if(!response.ok)throw new Error('Сервер загрузки VK ответил HTTP '+response.status);
+    var uploaded=await response.json();
+    if(!uploaded.server||!uploaded.photos_list||!uploaded.hash)throw new Error('VK вернул неполные данные загрузки: '+JSON.stringify(uploaded));
+    var saved=await api('photos.save',{album_id:albumId,server:uploaded.server,photos_list:uploaded.photos_list,hash:uploaded.hash});
+    if(!Array.isArray(saved)||!saved.length)throw new Error('VK не подтвердил сохранение фотографии.');
+    photoId=saved[0].id;
+    say('Тестовое изображение сохранено в VK. ID фото: '+photoId+'.');
+    say('Загрузка завершена. Теперь можно проверить доступность фото и затем удалить тестовые данные.');
+    cleanup.disabled=false;
+  }catch(e){fail(e);}
+}
+async function remove(){
+  cleanup.disabled=true;
+  try{
+    if(!token){
+      var q=new URLSearchParams(location.search);appId=Number(q.get('vk_app_id'));
+      var auth=await window.vkBridge.send('VKWebAppGetAuthToken',{app_id:appId,scope:'photos'});
+      token=auth.access_token;
+    }
+    if(photoId&&ownerId){await api('photos.delete',{owner_id:ownerId,photo_id:photoId});say('Тестовое фото удалено.');}
+    if(albumId){await api('photos.deleteAlbum',{album_id:albumId});say('Тестовый альбом удалён.');}
+    photoId=null;albumId=null;ownerId=null;token=null;
+    say('Очистка завершена.');
+  }catch(e){cleanup.disabled=false;say('Не удалось полностью очистить тестовые данные: '+(e&&e.message||String(e)));}
+}
+start.addEventListener('click',run);cleanup.addEventListener('click',remove);
+if(!location.search.includes('vk_app_id=')){say('Внимание: ожидается запуск в VK Mini App.');}
+})();
+</script>
+</body>
+</html>
