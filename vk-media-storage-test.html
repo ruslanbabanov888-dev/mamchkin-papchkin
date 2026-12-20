@@ -51,9 +51,10 @@ async function run(){
   try{
     if(!window.vkBridge||typeof window.vkBridge.send!=='function')throw new Error('VK Bridge не найден. Откройте страницу внутри приложения ВКонтакте.');
     say('Отправляю VKWebAppInit…');
-    var init=await withTimeout(window.vkBridge.send('VKWebAppInit'),'VKWebAppInit');
-    say('VKWebAppInit ответил.');
-    var q=new URLSearchParams(location.search);say('Получаю параметры запуска VK…');var launch=await withTimeout(window.vkBridge.send('VKWebAppGetLaunchParams'),'VKWebAppGetLaunchParams').catch(function(e){say('Не удалось получить параметры запуска: '+e.message);return {};});appId=Number((launch&&launch.vk_app_id)||q.get('vk_app_id'));
+    window.vkBridge.send('VKWebAppInit').catch(function(e){say('VKWebAppInit: '+(e&&e.message||String(e)));});
+    say('VKWebAppInit отправлен (не ожидаем отдельного ответа).');
+    var q=new URLSearchParams(location.search);appId=Number(q.get('vk_app_id'));
+    if(!appId){say('Получаю параметры запуска VK…');var launch=await withTimeout(window.vkBridge.send('VKWebAppGetLaunchParams'),'VKWebAppGetLaunchParams').catch(function(e){say('Не удалось получить параметры запуска: '+e.message);return {};});appId=Number(launch&&launch.vk_app_id);}
     if(!appId)throw new Error('В адресе нет vk_app_id. Откройте страницу из запущенного VK Mini App.');
     say('VK Bridge: инициализирован.');
     var auth=await window.vkBridge.send('VKWebAppGetAuthToken',{app_id:appId,scope:'photos'});
