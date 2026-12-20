@@ -29,7 +29,8 @@ button:disabled{opacity:.45}pre{white-space:pre-wrap;overflow-wrap:anywhere;padd
 'use strict';
 var log=document.getElementById('log'),start=document.getElementById('start'),cleanup=document.getElementById('cleanup');
 var token=null,albumId=null,photoId=null,ownerId=null,appId=null;
-function say(s){log.textContent+=((log.textContent?'\n':'')+s);}\nfunction withTimeout(p,label){return Promise.race([p,new Promise(function(_,reject){setTimeout(function(){reject(new Error(label+' — VK не ответил за 12 секунд'));},12000);})]);}
+function say(s){log.textContent+=((log.textContent?'\n':'')+s);}
+function withTimeout(p,label){return Promise.race([p,new Promise(function(_,reject){setTimeout(function(){reject(new Error(label+' — VK не ответил за 12 секунд'));},12000);})]);}
 function fail(e){say('ОШИБКА: '+(e&&e.message||String(e)));start.disabled=false;if(albumId)cleanup.disabled=false;}
 function api(method,params){
   return window.vkBridge.send('VKWebAppCallAPIMethod',{method:method,params:Object.assign({v:'5.199',access_token:token},params||{})}).then(function(r){
@@ -49,7 +50,9 @@ async function run(){
   start.disabled=true;log.textContent='';
   try{
     if(!window.vkBridge||typeof window.vkBridge.send!=='function')throw new Error('VK Bridge не найден. Откройте страницу внутри приложения ВКонтакте.');
-    say('Отправляю VKWebAppInit…');\n    var init=await withTimeout(window.vkBridge.send('VKWebAppInit'),'VKWebAppInit');\n    say('VKWebAppInit ответил.');
+    say('Отправляю VKWebAppInit…');
+    var init=await withTimeout(window.vkBridge.send('VKWebAppInit'),'VKWebAppInit');
+    say('VKWebAppInit ответил.');
     var q=new URLSearchParams(location.search);say('Получаю параметры запуска VK…');var launch=await withTimeout(window.vkBridge.send('VKWebAppGetLaunchParams'),'VKWebAppGetLaunchParams').catch(function(e){say('Не удалось получить параметры запуска: '+e.message);return {};});appId=Number((launch&&launch.vk_app_id)||q.get('vk_app_id'));
     if(!appId)throw new Error('В адресе нет vk_app_id. Откройте страницу из запущенного VK Mini App.');
     say('VK Bridge: инициализирован.');
@@ -92,8 +95,10 @@ async function remove(){
     say('Очистка завершена.');
   }catch(e){cleanup.disabled=false;say('Не удалось полностью очистить тестовые данные: '+(e&&e.message||String(e)));}
 }
-start.type='button';cleanup.type='button';\nstart.addEventListener('click',run);cleanup.addEventListener('click',function(){say('Нажата кнопка удаления…');remove();});
-say('Сценарий страницы загружен. Кнопки активны.');\nif(!location.search.includes('vk_app_id=')){say('Внимание: ожидается запуск в VK Mini App.');}
+start.type='button';cleanup.type='button';
+start.addEventListener('click',run);cleanup.addEventListener('click',function(){say('Нажата кнопка удаления…');remove();});
+say('Сценарий страницы загружен. Кнопки активны.');
+if(!location.search.includes('vk_app_id=')){say('Внимание: ожидается запуск в VK Mini App.');}
 })();
 </script>
 </body>
