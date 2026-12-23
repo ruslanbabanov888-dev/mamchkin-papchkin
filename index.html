@@ -1367,13 +1367,16 @@ mpMediaRefresh();
   const frame=document.createElement('iframe');frame.title=t('Предпросмотр семейной книги','Family book preview');frame.style.cssText='border:0;'+(winterBook?'background:#fff;':'background:#f4f0e8;')+'flex:1;width:100%;min-height:0';
   bar.append(makeButton(t('Закрыть книгу','Close book'),()=>overlay.remove()));
   bar.append(makeButton(t('Переименовать','Rename'),()=>{
-   const next=prompt(t('Новое название книги','New book title'),currentTitle);
-   if(next===null)return;
-   const value=next.trim().slice(0,80);
-   if(!value){toast(t('Название не должно быть пустым','The title cannot be empty'));return}
-   currentTitle=value;
-   try{localStorage.setItem(titleKey,currentTitle);filename=currentTitle.replace(/[^а-яёa-z0-9._-]+/gi,'-')+'.html';frame.srcdoc=renderDoc();toast(t('Название книги сохранено','Book title saved'))}
-   catch(e){console.error(e);toast(t('Не удалось сохранить название книги','Could not save the book title'))}
+   const prior=root.querySelector('.mp-book-rename');if(prior)prior.remove();
+   const panel=document.createElement('div');panel.className='mp-book-rename';panel.style.cssText='position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(4,9,20,.78)';
+   const box=document.createElement('div');box.style.cssText='width:min(420px,100%);padding:20px;border-radius:16px;background:#17233d;color:#fff;box-shadow:0 12px 40px #0008';
+   const heading=document.createElement('h2');heading.textContent=t('Новое название книги','New book title');
+   const input=document.createElement('input');input.type='text';input.maxLength=80;input.value=currentTitle;input.style.cssText='box-sizing:border-box;width:100%;padding:12px;margin:12px 0;border-radius:8px;border:1px solid #91a9c9;font-size:16px';
+   const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap';
+   const cancel=document.createElement('button');cancel.type='button';cancel.textContent=t('Отмена','Cancel');cancel.style.cssText='padding:10px 16px;border-radius:20px;border:1px solid #91a9c9;background:transparent;color:#fff';cancel.addEventListener('click',()=>panel.remove());
+   const save=document.createElement('button');save.type='button';save.textContent=t('Сохранить','Save');save.style.cssText='padding:10px 16px;border-radius:20px;border:0;background:#d9b66e;color:#172039;font-weight:700';
+   save.addEventListener('click',()=>{const value=input.value.trim().slice(0,80);if(!value){toast(t('Название не должно быть пустым','The title cannot be empty'));input.focus();return}currentTitle=value;try{localStorage.setItem(titleKey,currentTitle);filename=currentTitle.replace(/[^а-яёa-z0-9._-]+/gi,'-')+'.html';frame.srcdoc=renderDoc();panel.remove();toast(t('Название книги сохранено','Book title saved'))}catch(e){console.error(e);toast(t('Не удалось сохранить название книги','Could not save the book title'))}});
+   actions.append(cancel,save);box.append(heading,input,actions);panel.appendChild(box);root.appendChild(panel);input.focus();
   }));
   const coverPicker=document.createElement('input');coverPicker.type='file';coverPicker.accept='image/*';coverPicker.hidden=true;
   coverPicker.addEventListener('change',()=>{
