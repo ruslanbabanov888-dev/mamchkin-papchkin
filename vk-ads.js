@@ -37,7 +37,7 @@
   if(sessionInterstitials>=2)return;
   state.busy=true;
   try{
-   const available=await send('VKWebAppCheckNativeAds',{ad_format:'interstitial'});
+   const available=await send('VKWebAppCheckNativeAds',{ad_format:'interstitial',use_waterfall:true});
    if(!available?.result)return;
    await new Promise(resolve=>setTimeout(resolve,900));
    const shown=await send('VKWebAppShowNativeAds',{ad_format:'interstitial',use_waterfall:true});
