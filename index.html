@@ -515,7 +515,7 @@ async function startMusic(mode,loop){
     osc.type='sine';osc.frequency.setValueAtTime(frequency,now);
     gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(.075,now+.06);gain.gain.exponentialRampToValueAtTime(.0001,now+.52);
     osc.connect(gain);gain.connect(AU.mg);osc.start(now);osc.stop(now+.55);
-    AU.musicNodes.push(osc);step++;
+    AU.musicNodes.push(osc);osc.onended=()=>{AU.musicNodes=AU.musicNodes.filter(n=>n!==osc)};step++;
     if(loop||step<notes.length)AU.musicTimer=setTimeout(play,620);else{AU.mode=null;AU.musicTimer=null}
   };
   AU.musicNodes=[];play();console.info('[MP music] procedural melody started:',mode);
