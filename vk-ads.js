@@ -12,8 +12,8 @@
   if(!bridge())return {bridge:false,banner:false,interstitial:false,reward:false};
   const out={bridge:true,banner:false,interstitial:false,reward:false};
   try{const r=await send('VKWebAppCheckBannerAd');out.banner=!!r?.result}catch(e){console.info('[MP VK Ads] banner check:',e?.message||e)}
-  try{const r=await send('VKWebAppCheckNativeAds',{ad_format:'interstitial'});out.interstitial=!!r?.result}catch(e){console.info('[MP VK Ads] interstitial check:',e?.message||e)}
-  try{const r=await send('VKWebAppCheckNativeAds',{ad_format:'reward'});out.reward=!!r?.result}catch(e){console.info('[MP VK Ads] rewarded check:',e?.message||e)}
+  try{const r=await send('VKWebAppCheckNativeAds',{ad_format:'interstitial',use_waterfall:true});out.interstitial=!!r?.result}catch(e){console.info('[MP VK Ads] interstitial check:',e?.message||e)}
+  try{const r=await send('VKWebAppCheckNativeAds',{ad_format:'reward',use_waterfall:true});out.reward=!!r?.result}catch(e){console.info('[MP VK Ads] rewarded check:',e?.message||e)}
   state.ready=true;state.bannerAvailable=out.banner;state.nativeAvailable=out.interstitial;
   console.info('[MP VK Ads] availability',out);return out;
  }
@@ -25,7 +25,7 @@
   try{
    const available=await send('VKWebAppCheckBannerAd');
    if(!available?.result){if(state.lastBannerTab)await hideBanner();return}
-   const shown=await send('VKWebAppShowBannerAd',{banner_location:'top'});
+   const shown=await send('VKWebAppShowBannerAd',{banner_location:'top',layout_type:'resize',can_close:true});
    if(shown?.result){state.lastBannerTab=tab;console.info('[MP VK Ads] top banner shown on',tab)}
   }catch(e){console.info('[MP VK Ads] banner not shown:',e?.message||e)}
  }
@@ -37,10 +37,10 @@
   if(sessionInterstitials>=2)return;
   state.busy=true;
   try{
-   const available=await send('VKWebAppCheckNativeAds',{ad_format:'interstitial'});
+   const available=await send('VKWebAppCheckNativeAds',{ad_format:'interstitial',use_waterfall:true});
    if(!available?.result)return;
    await new Promise(resolve=>setTimeout(resolve,900));
-   const shown=await send('VKWebAppShowNativeAds',{ad_format:'interstitial'});
+   const shown=await send('VKWebAppShowNativeAds',{ad_format:'interstitial',use_waterfall:true});
    if(shown?.result){v.lastInterstitial=Date.now();sessionInterstitials++;write(v);console.info('[MP VK Ads] interstitial shown after completed rounds:',mode)}
   }catch(e){console.info('[MP VK Ads] interstitial not shown:',e?.message||e)}
   finally{state.busy=false}
