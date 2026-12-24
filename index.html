@@ -496,38 +496,29 @@ function sfx(n){if(AU.mute||!AU.fx)return;if(FILES[n]){try{const a=new Audio(FIL
 ({click:()=>T(1200,0,.04,'square',.04),draw:()=>{nz(d,t,.18,.25,3000);nz(d,t+.1,.15,.2,2000)},flip:()=>{nz(d,t,.12,.3,2500);T(300,0,.1,'triangle',.08,180)},tstart:()=>{T(880,0,.25,'triangle',.2);T(1320,.12,.3,'triangle',.15)},tick:()=>T(1000,0,.06,'sine',.1),tend:()=>{T(110,0,1.6,'sine',.45);T(165,0,1.3,'sine',.2);T(220,0,1,'triangle',.1)},
 success:()=>[523,659,784,1047].forEach((f,i)=>T(f,i*.12,.5,'triangle',.18)),fail:()=>T(420,0,.4,'sawtooth',.07,150),reward:()=>{T(1318,0,.1,'square',.06);T(1760,.09,.45,'square',.06)},care:()=>{nz(d,t,.06,.3,800);T(180,0,.15,'sine',.25)},points:()=>{T(1568,0,.3,'sine',.12);T(2093,.1,.4,'sine',.1)},
 vic:()=>[[392,0],[392,.18],[392,.36],[523,.54],[659,.9],[784,1.2],[1047,1.6]].forEach(([f,o])=>{T(f,o,.7,'sawtooth',.06);T(f/2,o,.7,'triangle',.1)})}[n]||(()=>0))()}
-const MUSIC_TRACKS={menu:'assets/audio/nastelbom-cinematic-intro-485889.mp3',challenge:'assets/audio/artur_aravidi_music-epic-cinematic-journey-apex-308461.mp3',victory:'assets/audio/good_b_music-triumphant-main-348750.mp3'};
-function musicError(a,stage,e){
-  const code=a&&a.error?a.error.code:0;
-  const detail=code===1?'загрузка отменена':code===2?'ошибка сети':code===3?'ошибка декодирования MP3':code===4?'WebView отклонил аудиопоток':(e&&e.message)||((e&&e.name)||'неизвестная ошибка');
-  console.warn('[MP music]',stage,detail,a&&a.currentSrc,e||'');
-  if(AU.audio===a){
-    AU.audio=null;AU.mode=null;
-    if(AU.objectUrl){URL.revokeObjectURL(AU.objectUrl);AU.objectUrl=null}
-  }
-  toast('Музыка: '+detail+'. Подробности записаны для диагностики.');
-}
+// Оригинальная процедурная мелодия: никаких внешних MP3 и сетевых запросов.
 function stopMusic(){
-  if(AU.audio){AU.audio.pause();AU.audio.removeAttribute('src');AU.audio.load();AU.audio=null}
-  if(AU.objectUrl){URL.revokeObjectURL(AU.objectUrl);AU.objectUrl=null}
+  if(AU.musicTimer){clearTimeout(AU.musicTimer);AU.musicTimer=null}
+  (AU.musicNodes||[]).forEach(node=>{try{node.stop()}catch(e){}});
+  AU.musicNodes=[];
+  AU.audio=null;AU.objectUrl=null;
 }
 async function startMusic(mode,loop){
-  const a=new Audio();AU.audio=a;AU.mode=mode;a.preload='auto';a.loop=!!loop;
-  a.volume=Math.max(0,Math.min(1,AU.mute||!AU.mus?0:AU.mv));
-  try{
-    const url=new URL(MUSIC_TRACKS[mode],document.baseURI).href;
-    console.info('[MP music] fetch',mode,url,document.baseURI);
-    const response=await fetch(url,{cache:'force-cache'});
-    if(!response.ok)throw new Error('HTTP '+response.status+' при загрузке аудио');
-    const data=await response.arrayBuffer();
-    if(!data.byteLength)throw new Error('получен пустой аудиофайл');
-    if(AU.audio!==a)return;
-    const blob=new Blob([data],{type:'audio/mpeg'});
-    AU.objectUrl=URL.createObjectURL(blob);
-    a.src=AU.objectUrl;
-    await a.play();
-    console.info('[MP music] playing',mode,'bytes',data.byteLength);
-  }catch(e){musicError(a,'fetch/play',e)}
+  stopMusic();AU.mode=mode;
+  const c=actx();if(!c){AU.mode=null;toast('Музыка недоступна: Web Audio не поддерживается');return}
+  try{if(c.state==='suspended')await c.resume()}catch(e){console.warn('[MP music] AudioContext resume:',e)}
+  const patterns={menu:[60,64,67,72,67,64,62,65,69,74,69,65],challenge:[48,55,60,64,67,64,60,55,50,57,62,66],victory:[72,76,79,84,79,84,88,91,88,84,79,76]};
+  const notes=patterns[mode]||patterns.menu;let step=0;
+  const play=()=>{
+    if(AU.mode!==mode||AU.mute||!AU.mus)return;
+    const now=c.currentTime,frequency=nf(notes[step%notes.length]),osc=c.createOscillator(),gain=c.createGain();
+    osc.type='sine';osc.frequency.setValueAtTime(frequency,now);
+    gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(.075,now+.06);gain.gain.exponentialRampToValueAtTime(.0001,now+.52);
+    osc.connect(gain);gain.connect(AU.mg);osc.start(now);osc.stop(now+.55);
+    AU.musicNodes.push(osc);osc.onended=()=>{AU.musicNodes=AU.musicNodes.filter(n=>n!==osc)};step++;
+    if(loop||step<notes.length)AU.musicTimer=setTimeout(play,620);else{AU.mode=null;AU.musicTimer=null}
+  };
+  AU.musicNodes=[];play();console.info('[MP music] procedural melody started:',mode);
 }
 function mus(mode){
   if(AU.mute||!AU.mus)mode=null;
@@ -599,14 +590,15 @@ ab(id){const a=S.ab.find(x=>x.id==id),el=S.tk.filter(t=>t.w==a.w&&t.s=='a'&&dkey
  M(`<h2>${E(card(a.c).title)}</h2><p class="mu">Выберите билет. Срочный уход и безопасность способность не отменяет.</p>${el.map(t=>`<button class="b s" onclick="A.cf(${a.id},${t.id})">${E(card(t.c).title)}</button>`).join('')}`)},
 cf(a,t){M(`<h2>Отменить билет?</h2><p>«${E(card(T(t).c).title)}»</p><button class="b" onclick="A.cn(${a},${t})">Подтвердить отмену</button><button class="b s" onclick="M()">Назад</button>`)},
 cn(a,t){const ab=S.ab.find(x=>x.id==a),k=T(t);if(!ab.ok||k.s!='a')return;ab.ok=0;k.s='x';tl(k,'отменён: '+card(ab.c).title);S.sd[ab.w].im++;log(card(ab.c).title,ab.w,'Отменён билет «'+card(k.c).title+'»');chk();save();M();go()},
-set(){M(`<h2>Настройки</h2><p class="mu">Сохранение: только на этом устройстве</p><h2>${MPI18n.t('language.title')}</h2><select aria-label="${MPI18n.t('language.title')}" onchange="A.lg(this.value)"><option value="ru" ${MPI18n.getLanguage()==="ru"?"selected":""}>${MPI18n.t('language.ru')}</option><option value="en" ${MPI18n.getLanguage()==="en"?"selected":""}>${MPI18n.t('language.en')}</option></select><p class="mu">${MPI18n.t('language.note')}</p>${[0,1].map(i=>`<input id="n${i}" value="${E(S.n[i])}">`).join('')}<p class="mu">Срок билета по умолчанию, дней (1–14)</p><input id="dd" type="number" min="1" max="14" value="${S.days}"><button class="b" onclick="A.sn()">Сохранить</button>${S.comps.length?'<p class="mu">Свои компенсации</p>':''}${S.comps.map((x,i)=>`<div class="r2"><span>${E(x)}</span><button class="b s sm" onclick="A.ce(${i})">✎</button><button class="b s sm" onclick="S.comps.splice(${i},1);save();A.set()">✕</button></div>`).join('')}${window.MPPremiumAccount?.settingsHtml?.()||''}<h2>Звук и музыка</h2><label class="mu"><input type="checkbox" style="width:auto" ${AU.mus?'checked':''} onchange="A.sd('mus',this.checked?1:0)"> Фоновая музыка</label><br><label class="mu"><input type="checkbox" style="width:auto" ${AU.fx?'checked':''} onchange="A.sd('fx',this.checked?1:0)"> Звуковые эффекты</label><p class="mu">Громкость музыки</p><input type="range" min="0" max="1" step=".05" value="${AU.mv}" oninput="A.sd('mv',+this.value)"><p class="mu">Громкость эффектов</p><input type="range" min="0" max="1" step=".05" value="${AU.fv}" oninput="A.sd('fv',+this.value)"><div class="r2"><button class="b s" onclick="A.ex()">Сохранить копию</button><button class="b s" onclick="A.im()">Восстановить</button></div><button class="b s" onclick="if(confirm('Очки обнулятся, история, билеты и достижения сохранятся.')){A.ng();M();tab='home';go()}">Новая партия</button><button class="b c" onclick="A.rst()">Полностью сбросить игру</button>`);window.MPPremiumAccount?.refresh?.()},
+set(){M(`<h2>Настройки</h2><p class="mu">Сохранение: только на этом устройстве</p><h2>${MPI18n.t('language.title')}</h2><select aria-label="${MPI18n.t('language.title')}" onchange="A.lg(this.value)"><option value="ru" ${MPI18n.getLanguage()==="ru"?"selected":""}>${MPI18n.t('language.ru')}</option><option value="en" ${MPI18n.getLanguage()==="en"?"selected":""}>${MPI18n.t('language.en')}</option></select><p class="mu">${MPI18n.t('language.note')}</p>${[0,1].map(i=>`<input id="n${i}" value="${E(S.n[i])}">`).join('')}<p class="mu">Срок билета по умолчанию, дней (1–14)</p><input id="dd" type="number" min="1" max="14" value="${S.days}"><button class="b" onclick="A.sn()">Сохранить</button>${S.comps.length?'<p class="mu">Свои компенсации</p>':''}${S.comps.map((x,i)=>`<div class="r2"><span>${E(x)}</span><button class="b s sm" onclick="A.ce(${i})">✎</button><button class="b s sm" onclick="S.comps.splice(${i},1);save();A.set()">✕</button></div>`).join('')}${window.MPPremiumAccount?.settingsHtml?.()||''}${window.MPVKAds?.settingsHtml?.()||''}<h2>Звук и музыка</h2><label class="mu"><input type="checkbox" style="width:auto" ${AU.mus?'checked':''} onchange="A.sd('mus',this.checked?1:0)"> Фоновая музыка</label><br><label class="mu"><input type="checkbox" style="width:auto" ${AU.fx?'checked':''} onchange="A.sd('fx',this.checked?1:0)"> Звуковые эффекты</label><p class="mu">Громкость музыки</p><input type="range" min="0" max="1" step=".05" value="${AU.mv}" oninput="A.sd('mv',+this.value)"><p class="mu">Громкость эффектов</p><input type="range" min="0" max="1" step=".05" value="${AU.fv}" oninput="A.sd('fv',+this.value)"><div class="r2"><button class="b s" onclick="A.ex()">Сохранить копию</button><button class="b s" onclick="A.im()">Восстановить</button></div><button class="b s" onclick="A.ngConfirm()">Новая партия</button><button class="b c" onclick="A.rst()">Полностью сбросить игру</button>`);window.MPPremiumAccount?.refresh?.()},
 lg(value){if(MPI18n.setLanguage(value)){document.documentElement.lang=MPI18n.getLanguage();go();A.set()}},
 sn(){S.n=[$('#n0').value.trim()||'Мамчкин',$('#n1').value.trim()||'Папчкин'];S.days=Math.min(14,Math.max(1,+$('#dd').value||7));save();M();go()},
-ce(i){const v=prompt('Изменить',S.comps[i]);if(v&&v.trim()){S.comps[i]=v.trim();save();A.set()}},
+ce(i){const v=S.comps[i]||'';M(`<h2>Изменить компенсацию</h2><input id="mp-comp-edit" maxlength="120" value="${E(v)}" placeholder="Название компенсации"><div class="r2"><button class="b" onclick="A.ceSave(${i})">Сохранить</button><button class="b s" onclick="M()">Отмена</button></div>`)},ceSave(i){const v=$('#mp-comp-edit')?.value.trim();if(!v)return toast('Введите название компенсации');if(i<0||i>=S.comps.length)return M();S.comps[i]=v;save();M();A.set()},
 ex(){M(`<h2>Копия</h2><p class="mu">Скопируйте текст и сохраните в заметках или мессенджере.</p><textarea id="bx" readonly>${E(JSON.stringify(S))}</textarea><button class="b" onclick="$('#bx').select();document.execCommand('copy');toast('Скопировано')">Копировать</button>`)},
 im(){M(`<h2>Восстановить</h2><textarea id="bi" placeholder="Вставьте текст копии"></textarea><button class="b" onclick="A.im2()">Проверить</button>`)},
 im2(){try{const o=JSON.parse($('#bi').value);if(o.v!==2||!Array.isArray(o.n)||!Array.isArray(o.tk)||!o.dk||!Array.isArray(o.hist))throw 0;PI=o;M(`<h2>Заменить данные?</h2><p>Билетов: ${o.tk.length}<br>Событий: ${o.hist.length}<br>Достижений: ${(o.ach||[]).length}</p><p class="mu">Текущие данные сначала сохранятся во временную копию.</p><button class="b" onclick="A.im3()">Восстановить</button><button class="b s" onclick="M()">Отмена</button>`)}catch(e){toast('Файл повреждён. Данные не изменены.')}},
 im3(){try{localStorage.setItem(KEY+'_tmp',JSON.stringify(S))}catch(e){}S=Object.assign(DEF(),PI);save();M();tab='home';go()},
+ngConfirm(){M(`<h2>Начать новую партию?</h2><p>Очки обнулятся, история, билеты и достижения сохранятся.</p><button class="b" onclick="A.ng();M();tab='home';go()">Начать</button><button class="b s" onclick="M()">Отмена</button>`)},
 rst(){M(`<h2>Удалить все игровые данные?</h2><p>Будут сброшены все пять режимов, игровые имена, очки, история, билеты, достижения, настройки звука и сохранения колод.</p><p class="mu">Сохранения хранятся только на этом устройстве. При очистке данных браузера или смене устройства прогресс может потеряться.</p><button class="b c" onclick="A.rstConfirm()">Подтвердить удаление</button><button class="b s" onclick="M()">Отмена</button>`)},
 async rstConfirm(){
   M(`<h2>Удаляем сохранения…</h2><p class="mu">Пожалуйста, не закрывайте игру.</p>`);
@@ -707,9 +699,9 @@ const mpVipText=(ru,english)=>MPI18n.getLanguage()==='en'?english:ru;
 window.MPVipUI={
  requestUse(id){try{MPVipPasses.requestUse(id,S.n[tw]);toast('Запрос отправлен партнёру. Дождитесь согласия.');go()}catch(e){toast(e.message)}},
  respondUse(id,accepted){try{MPVipPasses.respondUse(id,S.n[tw],accepted);toast(accepted?'Использование согласовано и отмечено.':'Использование отклонено.');go()}catch(e){toast(e.message)}},
- proposeTransfer(id){const p=MPVipPasses.get(id),to=S.n.find(n=>n!==S.n[tw]);if(!p||!to)return;if(!confirm('Предложить передачу абонемента игроку «'+to+'»? Он станет владельцем только после принятия.'))return;try{MPVipPasses.requestTransfer(id,S.n[tw],to);toast('Предложение отправлено. Передача вступит в силу после принятия.');go()}catch(e){toast(e.message)}},
+ proposeTransfer(id){const p=MPVipPasses.get(id),to=S.n.find(n=>n!==S.n[tw]);if(!p||!to)return;M(`<h2>Передать абонемент?</h2><p>Предложить передачу игроку «${E(to)}»? Он станет владельцем только после принятия.</p><div class="r2"><button class="b" onclick="MPVipUI.confirmTransfer('${E(String(id))}')">Предложить</button><button class="b s" onclick="M()">Отмена</button></div>`)},confirmTransfer(id){const to=S.n.find(n=>n!==S.n[tw]);if(!MPVipPasses.get(id)||!to)return M();try{MPVipPasses.requestTransfer(id,S.n[tw],to);M();toast('Предложение отправлено. Передача вступит в силу после принятия.');go()}catch(e){toast(e.message)}},
  respondTransfer(id,accepted){try{MPVipPasses.respondTransfer(id,S.n[tw],accepted);toast(accepted?'Передача принята. Новый владелец сохранён.':'Передача отклонена.');go()}catch(e){toast(e.message)}},
- configure(id){const p=MPVipPasses.get(id);if(!p)return;const dateValue=v=>{const d=new Date(v);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};const start=prompt('Дата начала действия (ГГГГ-ММ-ДД)',dateValue(p.startsAt));if(start===null)return;const end=prompt('Дата окончания действия (ГГГГ-ММ-ДД)',dateValue(p.expiresAt));if(end===null)return;const uses=prompt('Количество использований (1–20)',String(p.usageLimit||1));if(uses===null)return;try{MPVipPasses.configureDates(id,S.n[tw],start,end,uses);toast('Даты и лимит абонемента сохранены.');go()}catch(e){toast(e.message)}},
+ configure(id){const p=MPVipPasses.get(id);if(!p)return;const dateValue=v=>{const d=new Date(v);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};M(`<h2>Настроить абонемент</h2><label>Дата начала<input id="mp-vip-start" type="date" value="${dateValue(p.startsAt)}"></label><label>Дата окончания<input id="mp-vip-end" type="date" value="${dateValue(p.expiresAt)}"></label><label>Количество использований<input id="mp-vip-uses" type="number" min="1" max="20" value="${Number(p.usageLimit)||1}"></label><div class="r2"><button class="b" onclick="MPVipUI.configureSave('${E(String(id))}')">Сохранить</button><button class="b s" onclick="M()">Отмена</button></div>`)},configureSave(id){const start=$('#mp-vip-start')?.value,end=$('#mp-vip-end')?.value,uses=$('#mp-vip-uses')?.value;if(!start||!end||!uses)return toast('Заполни все поля');try{MPVipPasses.configureDates(id,S.n[tw],start,end,uses);M();toast('Даты и лимит абонемента сохранены.');go()}catch(e){toast(e.message)}},
  async download(id){toast(mpVipText('Готовим VIP-карточку…','Preparing VIP pass…'));try{const p=MPVipPasses.get(id);if(!p)throw new Error(mpVipText('Абонемент не найден','VIP pass not found'));if(!window.MPVipCardPng||!window.MPPrinter?.saveBlob)throw new Error(mpVipText('Функция экспорта карточек недоступна. Обновите приложение.','VIP card export is unavailable. Update the app.'));const blob=await window.MPVipCardPng(p),result=await window.MPPrinter.saveBlob(blob,'VIP-'+p.id+'.png','image/png');if(result?.cancelled)return;if(!result?.saved)throw new Error(result?.method==='telegram-download-unavailable'?mpVipText('Telegram не поддержал отправку файла. Закройте и снова откройте приложение через бота.','Telegram could not handle this file. Close and reopen the Mini App from the bot.'):mpVipText('Система не подтвердила сохранение карточки.','The system did not confirm that the card was saved.'));toast(result?.method==='telegram-bot'?mpVipText('VIP-карточка отправлена в чат с ботом.','VIP pass sent to your bot chat.'):mpVipText('VIP-карточка сохранена.','VIP pass saved.'))}catch(e){toast(e.message||mpVipText('Не удалось сохранить VIP-карточку.','Could not save the VIP pass.'))}},
  async share(id){toast(mpVipText('Готовим VIP-карточку к отправке…','Preparing VIP pass to share…'));try{const p=MPVipPasses.get(id);if(!p)throw new Error(mpVipText('Абонемент не найден','VIP pass not found'));if(!window.MPVipCardPng||!window.MPPrinter?.shareBlob)throw new Error(mpVipText('Функция отправки карточек недоступна. Обновите приложение.','VIP card sharing is unavailable. Update the app.'));const blob=await window.MPVipCardPng(p);const result=await window.MPPrinter.shareBlob(blob,'VIP-'+p.id+'.png','image/png');if(result?.cancelled)return;if(result?.method==='telegram-bot')toast(mpVipText('VIP-карточка отправлена в чат с ботом.','VIP pass sent to your bot chat.'));else if(result?.shared||result?.handedOff)toast(mpVipText('Открылось меню отправки.','The share menu was opened.'));else throw new Error(mpVipText('Система не подтвердила отправку карточки.','The system did not confirm that the card was shared.'))}catch(e){if(e?.name!=='AbortError')toast(e.message||mpVipText('Не удалось отправить VIP-карточку.','Could not share the VIP pass.'))}},
  async downloadReward(index){try{const v=SC.rewards[index];if(!v)throw new Error('Абонемент не найден');const received=Number(v.id)||Date.now(),pass={id:'coupon-'+received,title:v.customTitle||SC_R[v.i]?.[0]||'VIP-абонемент',description:v.customText||SC_R[v.i]?.[1]||'',receivedAt:received,startsAt:received,expiresAt:Number(v.expires)||received,usageLimit:1,usedCount:v.status==='Использован'?1:0,owner:v.owner||'',recipient:v.from||''};const blob=await window.MPVipCardPng(pass),result=await window.MPPrinter.saveBlob(blob,'VIP-'+pass.id+'.png','image/png');if(result?.cancelled)return;if(!result?.saved)throw new Error('Android не подтвердил сохранение карточки');toast(result?.method==='telegram-bot'?'Карточка VIP отправлена в чат с ботом.':'Карточка VIP сохранена.')}catch(e){toast(e.message||'Не удалось сохранить карточку VIP')}},
@@ -897,6 +889,7 @@ else if(n==31||n==39){W.ab.push({id:W.seq++,c:n,w,ok:1});m='Способност
 else W.tk.push({id:W.seq++,c:n,w,got:Date.now(),days:S.days,s:'a',lg:[[Date.now(),'получен']]});
 wlog(c.t,w,m);return m}
 const Wx={
+ngConfirm(){M(`<h2>${L('Начать новую партию?','Start a new game?')}</h2><p>${L('Очки обнулятся, история и билеты сохранятся.','Points will reset; history and passes will be kept.')}</p><button class="b" onclick="W.g=null;wsave();M();go()">${L('Начать','Start')}</button><button class="b s" onclick="M()">${L('Отмена','Cancel')}</button>`)},
 st(){AU.go=1;if(!W.g||!W.g.on){W.pts=[0,0];W.g={on:1,c:null,n:0,rep:0};wlog('Новая партия',null,'Очки обнулены')}wsave();go()},
 pw(w){sfx('draw');const g=W.g,c=wdraw('c');Object.assign(g,{w,c,eventId:'waiting-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9),fl:0,end:null,done:0,res:null,pick:null,tm:0,na:0});wsave();go()},
 fl(){const g=W.g;if(g.fl)return;sfx('flip');g.fl=1;g.tm=0;g.end=null;g.na=1;wsave();go()},
@@ -926,7 +919,7 @@ if(wt=='tickets'){const own=W.tk.filter(t=>t.w==wtw&&(wtc==0?wk(t.c)=='k':wk(t.c
 if(wt=='hist')return H+(W.hist.map(h=>`<div class="ev"><b>${E(h.t)}</b><br><small>${h.w==null?L('Игра','Game'):E(S.n[h.w])} · ${D(h.d)}</small><br>${E(h.r)}</div>`).join('')||'<p class="mu">'+L('Событий пока нет.','No events yet.')+'</p>');
 const sc=`<div class="p">${[0,1].map(i=>E(S.n[i])+': <b>'+W.pts[i]+'</b>').join(' · ')}</div>`;
 if(!g||!g.on)return H+`<img class="hdr" src="${coverAsset('h-waiting.jpg')}" alt="">${sc}<button class="b" onclick="Wx.st()">${L('Начать игру','Start game')}</button>`;
-if(!g.c)return H+`${sc}<h2>${L('Кто исполняет испытание?','Who takes the challenge?')}</h2><div class="r2">${[0,1].map(i=>`<button class="pl" onclick="Wx.pw(${i})"><span>${em(i)}</span>${E(S.n[i])}<b>${W.pts[i]}</b></button>`).join('')}</div><button class="b s" onclick="if(confirm(L('Очки обнулятся, история и билеты сохранятся.','Points will reset; history and passes will be kept.'))){W.g=null;wsave();go()}">${L('Новая партия','New game')}</button>`;
+if(!g.c)return H+`${sc}<h2>${L('Кто исполняет испытание?','Who takes the challenge?')}</h2><div class="r2">${[0,1].map(i=>`<button class="pl" onclick="Wx.pw(${i})"><span>${em(i)}</span>${E(S.n[i])}<b>${W.pts[i]}</b></button>`).join('')}</div><button class="b s" onclick="Wx.ngConfirm()">${L('Новая партия','New game')}</button>`;
 const c=WC(g.c);
 if(g.done){const r=WC(g.res.r),w=r.n>30;return H+`<h2>${g.res.ok?MPI18n.t('game.success'):MPI18n.t('game.fail')}</h2><div class="card ${g.na?'fl':''} ${w?'win':'care'}"><i>${w?L('НАГРАДА','REWARD'):L('ЗАБОТА','CARE')} №${r.n} · ${E(r.displayCategory||r.x)}</i><h3>${E(r.t)}</h3><p style="white-space:pre-line">${E(r.d.replace(/~/g,'\n'))}</p><p class="mu">${E(r.w)}</p><p class="gd">${E(g.res.m||'')}</p></div>${g.pick?`<div class="p"><b>${L('Супер-ожидание: выберите награду','Super Expectation: choose a reward')}</b>${g.pick.map(n=>`<button class="b" onclick="Wx.pk(${n})">${E(WC(n).t)}</button>`).join('')}<small>${L('Вторая карта остаётся в колоде.','The other card stays in the deck.')}</small></div>`:`<div class="r2"><button class="b" onclick="Wx.nx()">${L('Следующая карта','Next card')}</button><button class="b s" onclick="Wx.nx(1)">${L('К колодам','Back to decks')}</button></div>`}`}
 if(!g.fl)return H+`<h2>${MPI18n.t('game.playerTurn',{name:E(S.n[g.w])})}</h2><div class="card back" onclick="Wx.fl()"><img src="${coverAsset('h-waiting.jpg')}" alt="" style="width:100%;max-height:60vh;object-fit:contain;border-radius:14px"></div><button class="b" onclick="Wx.fl()">'+L('ВЗЯТЬ КАРТУ','DRAW A CARD')+'</button>${wtools()}`;
@@ -1052,7 +1045,8 @@ function tmResume(){let k=dm=='team'?'team':dm=='secret'?'secret':null;if(!k)ret
 function tmCareDue(i){let now=Date.now(),d=86400000;if(i==0)return new Date(new Date().getFullYear(),new Date().getMonth()+1,0).getTime();if(i==1||i==2)return now+d;if(i==3||i==6)return now+7*d;if(i==7||i==8)return now;if(i==9)return now+2*60*60*1000;return null}
 function tmDateInput(value){const d=new Date(Number(value)||Date.now());return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function tmDateValue(value,end){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value||''));if(!m)return NaN;const d=new Date(+m[1],+m[2]-1,+m[3],end?23:0,end?59:0,end?59:0,end?999:0);return d.getFullYear()===+m[1]&&d.getMonth()===+m[2]-1&&d.getDate()===+m[3]?d.getTime():NaN}
-function tmEditCouponDates(i){const v=SC.rewards[i];if(!v)return;const start=prompt('Дата начала действия (ГГГГ-ММ-ДД)',tmDateInput(v.startsAt||v.id));if(start===null)return;const end=prompt('Дата окончания действия (ГГГГ-ММ-ДД)',tmDateInput(Number(v.expires)>(Number(v.startsAt)||Number(v.id)||0)?v.expires:(window.MPVipPasses?.monthEndFrom(tmDateValue(start,false),1)||Date.now()+30*86400000)));if(end===null)return;const startsAt=tmDateValue(start,false),expires=tmDateValue(end,true);if(!Number.isFinite(startsAt)||!Number.isFinite(expires)||expires<startsAt){toast('Проверь даты: окончание не может быть раньше начала.');return}v.startsAt=startsAt;v.expires=expires;tmSave('secret');go();toast('Даты VIP-абонемента обновлены.')}
+function tmEditCouponDates(i){const v=SC.rewards[i];if(!v)return;const defaultEnd=Number(v.expires)>(Number(v.startsAt)||Number(v.id)||0)?v.expires:(window.MPVipPasses?.monthEndFrom(Number(v.startsAt)||Number(v.id)||Date.now(),1)||Date.now()+30*86400000);M(`<h2>Срок действия VIP-абонемента</h2><label>Дата начала<input id="tm-coupon-start" type="date" value="${tmDateInput(v.startsAt||v.id)}"></label><label>Дата окончания<input id="tm-coupon-end" type="date" value="${tmDateInput(defaultEnd)}"></label><div class="r2"><button class="b" onclick="tmSaveCouponDates(${i})">Сохранить</button><button class="b s" onclick="M()">Отмена</button></div>`) }
+function tmSaveCouponDates(i){const v=SC.rewards[i];if(!v)return M();const startsAt=tmDateValue($('#tm-coupon-start')?.value,false),expires=tmDateValue($('#tm-coupon-end')?.value,true);if(!Number.isFinite(startsAt)||!Number.isFinite(expires)||expires<startsAt){toast('Проверь даты: окончание не может быть раньше начала.');return}v.startsAt=startsAt;v.expires=expires;tmSave('secret');M();go();toast('Даты VIP-абонемента обновлены.')}
 function tmMarkReward(k,i){let x=k=='team'?TM:SC,arr=k=='team'?x.players[tmWho].rewards:x.rewards;if(arr[i])arr[i].status='Использован';tmSave(k);go()}
 function tmMarkCare(k,i){let x=k=='team'?TM:SC,arr=k=='team'?x.players[tmWho].care:x.care;if(arr[i])arr[i].status='Выполнено';tmSave(k);go()}
 
@@ -1182,7 +1176,8 @@ async function notesSave(){
  go();
 }
 function notesEdit(id){const n=familyNotes.find(x=>x.id===id);if(!n)return;notesDate=n.date;notesEditing=id;go();setTimeout(()=>{const a=$('#note-title'),b=$('#note-body');if(a)a.value=n.title;if(b)b.value=n.body},0)}
-async function notesDelete(id){const en=MPI18n.getLanguage()==='en';if(!confirm(en?'Delete this note?':'Удалить эту заметку?'))return;const previous=familyNotes;familyNotes=familyNotes.filter(x=>x.id!==id);if(!await notesPersist()){familyNotes=previous;return}go()}
+function notesDelete(id){const en=MPI18n.getLanguage()==='en';M(`<h2>${en?'Delete this note?':'Удалить заметку?'}</h2><p>${en?'This note will be deleted from the family space.':'Заметка будет удалена из семейного пространства.'}</p><div class="r2"><button class="b c" onclick="notesDeleteConfirm('${E(String(id))}')">${en?'Delete':'Удалить'}</button><button class="b s" onclick="M()">${en?'Cancel':'Отмена'}</button></div>`)}
+async function notesDeleteConfirm(id){M();const previous=familyNotes;familyNotes=familyNotes.filter(x=>x.id!==id);if(!await notesPersist()){familyNotes=previous;return}go()}
 function notesCancelEdit(){notesEditing=null;go()}
 
 
@@ -1274,7 +1269,8 @@ async function mpMediaSaveBlob(type,id,blob,name){
  try{await mpMediaPut(record);const key=mpOwnerKey(type,id);(mpMediaIndex[key]||(mpMediaIndex[key]=[])).push({id:record.id,type:kind,name:record.name,mime:record.mime,created:record.created});mpMediaUrls[record.id]=URL.createObjectURL(blob);toast(en?'Saved on this device':'Материал сохранён на устройстве');go()}catch(e){console.error(e);toast(en?'Could not save the file. Check available storage.':'Не удалось сохранить файл. Проверьте свободное место.')}
 }
 async function mpMediaFiles(type,id,files){const selected=Array.from(files||[]);const en=MPI18n.getLanguage()==='en';if(type==='note'&&selected.some(f=>!(f.type.startsWith('image/')||f.type.startsWith('audio/'))))toast(en?'Notes support photos and audio only.':'В заметки добавляются только фотографии и аудио.');for(const f of selected)if(type!=='note'||f.type.startsWith('image/')||f.type.startsWith('audio/'))await mpMediaSaveBlob(type,id,f,f.name)}
-async function mpMediaRemove(id){const en=MPI18n.getLanguage()==='en';if(!confirm(en?'Remove this item from the family archive?':'Удалить этот материал из семейного архива?'))return;try{await mpMediaDelete(id);if(mpMediaUrls[id])URL.revokeObjectURL(mpMediaUrls[id]);delete mpMediaUrls[id];await mpMediaRefresh();go()}catch(e){toast(en?'Could not remove the item':'Не удалось удалить материал')}}
+function mpMediaRemove(id){const en=MPI18n.getLanguage()==='en';M(`<h2>${en?'Remove this item?':'Удалить материал?'}</h2><p>${en?'The item will be removed from the family archive.':'Материал будет удалён из семейного архива.'}</p><div class="r2"><button class="b c" onclick="mpMediaRemoveConfirm('${E(String(id))}')">${en?'Remove':'Удалить'}</button><button class="b s" onclick="M()">${en?'Cancel':'Отмена'}</button></div>`)}
+async function mpMediaRemoveConfirm(id){M();try{await mpMediaDelete(id);if(mpMediaUrls[id])URL.revokeObjectURL(mpMediaUrls[id]);delete mpMediaUrls[id];await mpMediaRefresh();go()}catch(e){toast(MPI18n.getLanguage()==='en'?'Could not remove the item':'Не удалось удалить материал')}}
 async function mpRecordToggle(type,id){
  const key=mpOwnerKey(type,id);
  if(mpRecorder&&mpRecorderOwner===key){mpRecorder.stop();return}
@@ -1297,7 +1293,8 @@ function mpBookEscape(v){return String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;
 /* MP_BOOK_VIEWER_V2 — in-app book viewer, HTML export and native PDF print */
 const MP_BOOK_TITLE_KEY='mp_family_book_title_v1';
 function mpBookTitle(){const en=MPI18n.getLanguage()==='en',fallback=en?'Our Little Big Story':'Маленькая большая история';try{return (localStorage.getItem(MP_BOOK_TITLE_KEY)||fallback).trim()||fallback}catch(_){return fallback}}
-function mpBookSetTitle(){const en=MPI18n.getLanguage()==='en',t=(ru,english)=>en?english:ru;const next=prompt(t('Название семейной книги','Family book title'),mpBookTitle());if(next===null)return;const value=next.trim().slice(0,100);if(!value)return toast(t('Название не может быть пустым.','The title cannot be empty.'));try{localStorage.setItem(MP_BOOK_TITLE_KEY,value);toast(t('Название книги сохранено','Book title saved'))}catch(e){toast(t('Не удалось сохранить название книги','Could not save the book title'))}}
+function mpBookSetTitle(){const en=MPI18n.getLanguage()==='en',t=(ru,english)=>en?english:ru;M(`<h2>${t('Название семейной книги','Family book title')}</h2><input id="mp-book-title-input" maxlength="100" value="${E(mpBookTitle())}"><div class="r2"><button class="b" onclick="mpBookSaveTitle()">${t('Сохранить','Save')}</button><button class="b s" onclick="M()">${t('Отмена','Cancel')}</button></div>`)}
+function mpBookSaveTitle(){const en=MPI18n.getLanguage()==='en',t=(ru,english)=>en?english:ru,value=$('#mp-book-title-input')?.value.trim().slice(0,100);if(!value)return toast(t('Название не может быть пустым.','The title cannot be empty.'));try{localStorage.setItem(MP_BOOK_TITLE_KEY,value);M();toast(t('Название книги сохранено','Book title saved'))}catch(e){toast(t('Не удалось сохранить название книги','Could not save the book title'))}}
 function mpBookPresent(doc,title){
  const en=MPI18n.getLanguage()==='en',t=(ru,english)=>en?english:ru;
  const old=document.getElementById('mp-book-viewer');if(old)old.remove();
@@ -1370,13 +1367,16 @@ mpMediaRefresh();
   const frame=document.createElement('iframe');frame.title=t('Предпросмотр семейной книги','Family book preview');frame.style.cssText='border:0;'+(winterBook?'background:#fff;':'background:#f4f0e8;')+'flex:1;width:100%;min-height:0';
   bar.append(makeButton(t('Закрыть книгу','Close book'),()=>overlay.remove()));
   bar.append(makeButton(t('Переименовать','Rename'),()=>{
-   const next=prompt(t('Новое название книги','New book title'),currentTitle);
-   if(next===null)return;
-   const value=next.trim().slice(0,80);
-   if(!value){toast(t('Название не должно быть пустым','The title cannot be empty'));return}
-   currentTitle=value;
-   try{localStorage.setItem(titleKey,currentTitle);filename=currentTitle.replace(/[^а-яёa-z0-9._-]+/gi,'-')+'.html';frame.srcdoc=renderDoc();toast(t('Название книги сохранено','Book title saved'))}
-   catch(e){console.error(e);toast(t('Не удалось сохранить название книги','Could not save the book title'))}
+   const prior=root.querySelector('.mp-book-rename');if(prior)prior.remove();
+   const panel=document.createElement('div');panel.className='mp-book-rename';panel.style.cssText='position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(4,9,20,.78)';
+   const box=document.createElement('div');box.style.cssText='width:min(420px,100%);padding:20px;border-radius:16px;background:#17233d;color:#fff;box-shadow:0 12px 40px #0008';
+   const heading=document.createElement('h2');heading.textContent=t('Новое название книги','New book title');
+   const input=document.createElement('input');input.type='text';input.maxLength=80;input.value=currentTitle;input.style.cssText='box-sizing:border-box;width:100%;padding:12px;margin:12px 0;border-radius:8px;border:1px solid #91a9c9;font-size:16px';
+   const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap';
+   const cancel=document.createElement('button');cancel.type='button';cancel.textContent=t('Отмена','Cancel');cancel.style.cssText='padding:10px 16px;border-radius:20px;border:1px solid #91a9c9;background:transparent;color:#fff';cancel.addEventListener('click',()=>panel.remove());
+   const save=document.createElement('button');save.type='button';save.textContent=t('Сохранить','Save');save.style.cssText='padding:10px 16px;border-radius:20px;border:0;background:#d9b66e;color:#172039;font-weight:700';
+   save.addEventListener('click',()=>{const value=input.value.trim().slice(0,80);if(!value){toast(t('Название не должно быть пустым','The title cannot be empty'));input.focus();return}currentTitle=value;try{localStorage.setItem(titleKey,currentTitle);filename=currentTitle.replace(/[^а-яёa-z0-9._-]+/gi,'-')+'.html';frame.srcdoc=renderDoc();panel.remove();toast(t('Название книги сохранено','Book title saved'))}catch(e){console.error(e);toast(t('Не удалось сохранить название книги','Could not save the book title'))}});
+   actions.append(cancel,save);box.append(heading,input,actions);panel.appendChild(box);root.appendChild(panel);input.focus();
   }));
   const coverPicker=document.createElement('input');coverPicker.type='file';coverPicker.accept='image/*';coverPicker.hidden=true;
   coverPicker.addEventListener('change',()=>{
