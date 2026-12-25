@@ -1066,7 +1066,7 @@ function reloadSavedState(){
   TM=tmRead('team',tmDefaults);SC=tmRead('secret',scDefaults);
   try{Object.assign(AU,JSON.parse(localStorage.getItem('mp2snd')||'{}'))}catch(e){}
 }
-addEventListener('pagehide',()=>{mstop();if(AU.audio){AU.audio.pause();AU.audio=null}if(!window.__MP_RESETTING)save()});document.addEventListener('visibilitychange',()=>{if(document.hidden){mstop();if(AU.ctx){try{AU.ctx.suspend()}catch(e){}}return}if(AU.ctx){try{AU.ctx.resume()}catch(e){}}tick()});document.addEventListener('pointerdown',()=>{if(!AU.go){AU.go=1;sync()}},{capture:true,passive:true});document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('button')){sfx('click');if(!AU.go){AU.go=1;sync()}}});
+addEventListener('pagehide',()=>{mstop();if(AU.audio){AU.audio.pause();AU.audio=null}if(!window.__MP_RESETTING)save()});document.addEventListener('visibilitychange',()=>{if(document.hidden){mstop();if(AU.audio)AU.audio.pause();if(AU.ctx){try{AU.ctx.suspend()}catch(e){}}return}if(AU.ctx){try{AU.ctx.resume()}catch(e){}}if(AU.audio&&AU.go&&AU.mus&&!AU.mute)AU.audio.play().catch(e=>console.warn('[MP music] Resume skipped:',e));tick()});document.addEventListener('pointerdown',()=>{if(!AU.go){AU.go=1;sync()}},{capture:true,passive:true});document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('button')){sfx('click');if(!AU.go){AU.go=1;sync()}}});
 (()=>{
   reloadSavedState();
   go();
