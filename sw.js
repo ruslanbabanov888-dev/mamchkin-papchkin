@@ -29,8 +29,7 @@ const OPTIONAL_FILES = [
   'new-year-memories-theme.css',
   'vip-passes.js',
   'time-capsule.js',
-  'vk-ads.js',
-  'Для вк.mp3'
+  'vk-ads.js'
 ];
 
 const STATIC_DESTINATIONS = new Set([
